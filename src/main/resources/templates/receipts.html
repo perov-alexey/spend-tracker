@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Receipts - Receipt Reader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem 0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        header nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        header nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 2rem;
+            transition: color 0.3s ease;
+        }
+
+        header nav a:hover {
+            color: #3498db;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background-color: #3498db;
+            color: white;
+            text-decoration: none;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-icon {
+            display: inline-block;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .btn-icon:hover {
+            opacity: 0.8;
+        }
+
+        .btn-success {
+            background-color: #27ae60;
+        }
+
+        .btn-success:hover {
+            background-color: #229954;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        table th {
+            background-color: #34495e;
+            color: white;
+            padding: 0.75rem;
+            text-align: left;
+        }
+
+        table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .receipt-row {
+            cursor: pointer;
+        }
+
+        .receipt-row:hover {
+            background-color: #f0f7ff;
+        }
+
+        .details-row {
+            display: none;
+            background-color: #f9f9f9;
+        }
+
+        .details-row.active {
+            display: table-row;
+        }
+
+        .details-cell {
+            padding: 1rem;
+            padding-left: 2rem;
+        }
+
+        .items-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .items-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .items-list li:last-child {
+            border-bottom: none;
+        }
+
+        .item-detail {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .item-name {
+            font-weight: 500;
+        }
+
+        .item-price {
+            color: #27ae60;
+            font-weight: 500;
+        }
+
+        .no-receipts {
+            text-align: center;
+            padding: 2rem;
+            color: #7f8c8d;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            background-color: #2c3e50;
+            color: white;
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <h1>📋 Receipt Reader</h1>
+            <div>
+                <a href="/">Home</a>
+                <a href="/upload">Upload Receipt</a>
+                <a href="/receipts">My Receipts</a>
+                <a href="/reports">Reports</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2>My Receipts</h2>
+                <a href="/upload" class="btn btn-success">New Receipt</a>
+            </div>
+
+            <div th:if="${receipts.isEmpty()}" class="no-receipts">
+                <p>No receipts uploaded yet. <a href="/upload">Upload your first receipt</a></p>
+            </div>
+
+            <div th:if="${!receipts.isEmpty()}">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Shop Name</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Total</th>
+                            <th>Items</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <th:block th:each="receipt : ${receipts.getContent()}">
+                            <tr class="receipt-row" th:onclick="'toggleDetails(' + ${receipt.id} + ')'">
+                                <td th:text="${receipt.shopName}"></td>
+                                <td th:text="${receipt.date}"></td>
+                                <td th:text="${receipt.time}"></td>
+                                <td th:text="${#numbers.formatDecimal(receipt.total, 1, 2)}"></td>
+                                <td th:text="${receipt.items.size()}"></td>
+                                <td style="text-align: center;">
+                                    <button class="btn-icon" th:onclick="'event.stopPropagation(); deleteReceipt(' + ${receipt.id} + ')'" title="Delete this receipt" style="background-color: #e74c3c; padding: 0.5rem 1rem;">
+                                        🗑️
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="details-row" th:id="'details-' + ${receipt.id}" th:attr="data-receipt-id=${receipt.id}">
+                                <td colspan="6">
+                                    <div class="details-cell">
+                                        <strong>Items in this receipt:</strong>
+                                        <ul class="items-list">
+                                            <li th:each="item : ${receipt.items}">
+                                                <div class="item-detail">
+                                                    <span class="item-name" th:text="${item.name}"></span>
+                                                    <span class="item-price" th:text="${#numbers.formatDecimal(item.price, 1, 2)}"></span>
+                                                </div>
+                                                <div style="font-size: 0.85rem; color: #7f8c8d;">
+                                                    <span th:text="${item.englishName}"></span> -
+                                                    <span th:text="${item.category}"></span>
+                                                </div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        </th:block>
+                    </tbody>
+                </table>
+
+                <div style="margin-top: 1.5rem; text-align: center; color: #7f8c8d;">
+                    <p>Click on a receipt to view details</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Receipt Reader. All rights reserved.</p>
+    </footer>
+
+    <script>
+        function toggleDetails(receiptId) {
+            const detailsRow = document.getElementById('details-' + receiptId);
+            if (detailsRow) {
+                detailsRow.classList.toggle('active');
+            }
+        }
+
+        function deleteReceipt(receiptId) {
+            if (confirm('Are you sure you want to delete this receipt? This action cannot be undone.')) {
+                fetch(`/api/receipts/${receiptId}`, {
+                    method: 'DELETE'
+                })
+                .then(response => {
+                    if (response.ok) {
+                        // Find and remove the receipt row and details row from the table
+                        const table = document.querySelector('table tbody');
+                        const rows = Array.from(table.querySelectorAll('tr'));
+
+                        rows.forEach(row => {
+                            // Remove the receipt row with matching onclick
+                            if (row.classList.contains('receipt-row')) {
+                                const onclickAttr = row.getAttribute('onclick');
+                                if (onclickAttr && onclickAttr.includes(`toggleDetails(${receiptId})`)) {
+                                    row.remove();
+                                }
+                            }
+                            // Remove the corresponding details row
+                            if (row.id === `details-${receiptId}`) {
+                                row.remove();
+                            }
+                        });
+                    } else {
+                        alert('Error deleting receipt. Please try again.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error deleting receipt: ' + error.message);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
+

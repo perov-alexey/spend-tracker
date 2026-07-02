@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Receipt Reader</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem 0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        header nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        header nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 2rem;
+            transition: color 0.3s ease;
+        }
+
+        header nav a:hover {
+            color: #3498db;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            align-items: end;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        input[type="date"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        input[type="date"]:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background-color: #3498db;
+            color: white;
+            text-decoration: none;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 2rem;
+        }
+
+        .chart-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .chart-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        table th {
+            background-color: #34495e;
+            color: white;
+            padding: 0.75rem;
+            text-align: left;
+        }
+
+        table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 2rem;
+            color: #7f8c8d;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            background-color: #2c3e50;
+            color: white;
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <h1>📋 Receipt Reader</h1>
+            <div>
+                <a href="/">Home</a>
+                <a href="/upload">Upload Receipt</a>
+                <a href="/receipts">My Receipts</a>
+                <a href="/reports">Reports</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h2>📊 Reports & Analytics</h2>
+
+            <div class="filters">
+                <div>
+                    <label for="startDate">Start Date:</label>
+                    <input type="date" id="startDate">
+                </div>
+                <div>
+                    <label for="endDate">End Date:</label>
+                    <input type="date" id="endDate">
+                </div>
+                <button class="btn" onclick="loadReports()">Generate Report</button>
+            </div>
+
+            <div id="loading" style="display: none; text-align: center; padding: 2rem;">
+                <p>Loading reports...</p>
+            </div>
+
+            <div id="statistics" style="display: none;">
+                <div class="stats-grid" id="statsContainer"></div>
+            </div>
+
+            <div class="chart-wrapper" id="chartsContainer" style="display: none;">
+                <div class="card">
+                    <h3>Spending by Category</h3>
+                    <div class="chart-container">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Spending by Shop</h3>
+                    <div class="chart-container">
+                        <canvas id="shopChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dailyChartContainer" class="card" style="display: none;">
+                <h3>Daily Spending Trend</h3>
+                <div class="chart-container">
+                    <canvas id="dailyChart"></canvas>
+                </div>
+            </div>
+
+            <div id="noData" class="no-data" style="display: none;">
+                <p>No data available for the selected date range. Please select a different range or upload receipts.</p>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Receipt Reader. All rights reserved.</p>
+    </footer>
+
+    <script>
+        let categoryChart, shopChart, dailyChart;
+
+        // Set default date range (last 30 days)
+        document.addEventListener('DOMContentLoaded', function() {
+            const endDate = new Date();
+            const startDate = new Date(endDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+            document.getElementById('startDate').valueAsDate = startDate;
+            document.getElementById('endDate').valueAsDate = endDate;
+        });
+
+        async function loadReports() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            if (!startDate || !endDate) {
+                alert('Please select both start and end dates');
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('statistics').style.display = 'none';
+            document.getElementById('chartsContainer').style.display = 'none';
+            document.getElementById('dailyChartContainer').style.display = 'none';
+            document.getElementById('noData').style.display = 'none';
+
+            try {
+                const [stats, categoryData, shopData, dailyData] = await Promise.all([
+                    fetch(`/api/reports/statistics?startDate=${startDate}&endDate=${endDate}`).then(r => r.json()),
+                    fetch(`/api/reports/spending-by-category?startDate=${startDate}&endDate=${endDate}`).then(r => r.json()),
+                    fetch(`/api/reports/spending-by-shop?startDate=${startDate}&endDate=${endDate}`).then(r => r.json()),
+                    fetch(`/api/reports/daily-spending?startDate=${startDate}&endDate=${endDate}`).then(r => r.json())
+                ]);
+
+                document.getElementById('loading').style.display = 'none';
+
+                if (Object.keys(categoryData).length === 0 && Object.keys(shopData).length === 0) {
+                    document.getElementById('noData').style.display = 'block';
+                    return;
+                }
+
+                // Display statistics
+                displayStatistics(stats);
+
+                // Display charts
+                if (Object.keys(categoryData).length > 0) {
+                    displayCategoryChart(categoryData);
+                }
+                if (Object.keys(shopData).length > 0) {
+                    displayShopChart(shopData);
+                }
+                if (Object.keys(dailyData).length > 0) {
+                    displayDailyChart(dailyData);
+                }
+
+                document.getElementById('statistics').style.display = 'block';
+                document.getElementById('chartsContainer').style.display = 'grid';
+                if (Object.keys(dailyData).length > 0) {
+                    document.getElementById('dailyChartContainer').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading reports:', error);
+                document.getElementById('loading').style.display = 'none';
+                alert('Error loading reports: ' + error.message);
+            }
+        }
+
+        function displayStatistics(stats) {
+            const container = document.getElementById('statsContainer');
+            container.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${stats.totalReceipts}</div>
+                    <div class="stat-label">Total Receipts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.totalSpending.toFixed(2)}</div>
+                    <div class="stat-label">Total Spending</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.averageSpendingPerReceipt.toFixed(2)}</div>
+                    <div class="stat-label">Avg per Receipt</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${stats.numberOfShops}</div>
+                    <div class="stat-label">Number of Shops</div>
+                </div>
+            `;
+        }
+
+        function displayCategoryChart(data) {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            const labels = Object.keys(data);
+            const values = Object.values(data);
+
+            if (categoryChart) {
+                categoryChart.destroy();
+            }
+
+            categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: [
+                            '#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6',
+                            '#1abc9c', '#34495e', '#e67e22', '#95a5a6', '#d35400',
+                            '#c0392b', '#16a085'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayShopChart(data) {
+            const ctx = document.getElementById('shopChart').getContext('2d');
+            const labels = Object.keys(data);
+            const values = Object.values(data);
+
+            if (shopChart) {
+                shopChart.destroy();
+            }
+
+            shopChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Spending',
+                        data: values,
+                        backgroundColor: '#3498db'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayDailyChart(data) {
+            const ctx = document.getElementById('dailyChart').getContext('2d');
+            const labels = Object.keys(data).sort();
+            const values = labels.map(date => data[date]);
+
+            if (dailyChart) {
+                dailyChart.destroy();
+            }
+
+            dailyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Daily Spending',
+                        data: values,
+                        borderColor: '#27ae60',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                        tension: 0.1,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+
