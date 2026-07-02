@@ -110,7 +110,7 @@ public class ReceiptService {
 
     private Receipt convertDTOToEntity(ReceiptDataDTO dto) {
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
 
         Receipt receipt = Receipt.builder()
                 .shopName(dto.getShopName())
@@ -156,7 +156,7 @@ public class ReceiptService {
                 .orElseThrow(() -> new RuntimeException("Receipt not found with ID: " + id));
 
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
 
         if (dto.getShopName() != null) receipt.setShopName(dto.getShopName());
         if (dto.getDate() != null) receipt.setDate(LocalDate.parse(dto.getDate(), dateFormatter));
