@@ -187,10 +187,8 @@
                 </div>
 
                 <div class="file-info">
-                    <strong>Note:</strong> Select a receipt image from your computer (JPG, PNG, etc.). The system will send it to the parsing service for processing.
+                    <strong>Note:</strong> Select one or more receipt images. They will upload automatically in parallel (up to 3 at a time). You can select more photos while others are processing.
                 </div>
-
-                <button type="submit" class="btn">Upload Receipt</button>
             </form>
 
             <div id="responseMessage"></div>
@@ -201,29 +199,116 @@
         <p>&copy; 2026 Receipt Reader. All rights reserved.</p>
     </footer>
 
+    <style>
+        .upload-queue { margin-top: 1rem; }
+        .upload-item { background: #f9f9f9; padding: 0.75rem; margin-bottom: 0.5rem; border-radius: 4px; border-left: 4px solid #3498db; }
+        .upload-item.success { border-left-color: #27ae60; background: #f0f8f0; }
+        .upload-item.error { border-left-color: #e74c3c; background: #faf5f5; }
+        .upload-item.pending { opacity: 0.7; }
+        .upload-filename { font-weight: 500; margin-bottom: 0.25rem; }
+        .upload-progress { width: 100%; background: #ecf0f1; height: 6px; border-radius: 2px; margin: 0.4rem 0; overflow: hidden; }
+        .upload-progress-bar { background: #3498db; height: 100%; width: 0%; transition: width 0.3s ease; }
+        .upload-item.success .upload-progress-bar { background: #27ae60; width: 100%; }
+        .upload-item.error .upload-progress-bar { background: #e74c3c; width: 100%; }
+        .upload-status { font-size: 0.85rem; color: #7f8c8d; }
+        .upload-item.success .upload-status { color: #27ae60; }
+        .upload-item.error .upload-status { color: #e74c3c; }
+    </style>
     <script>
-        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
+        const uploadQueue = [];
+        let uploadInProgress = 0;
+        const MAX_CONCURRENT = 3;
+        let totalStats = { success: 0, failed: 0, pending: 0 };
 
-            const fileInput = document.getElementById('receiptFiles');
-            const files = fileInput.files;
-            const responseDiv = document.getElementById('responseMessage');
+        // File selection handler
+        document.getElementById('receiptFiles').addEventListener('change', function(e) {
+            const files = e.target.files;
+            if (!files || files.length === 0) return;
 
-            if (!files || files.length === 0) {
-                responseDiv.innerHTML = `
-                    <div class="alert alert-danger">
-                        <strong>Error!</strong> Please select at least one file.
+            const messageDiv = document.getElementById('responseMessage');
+            messageDiv.innerHTML = '';
+
+            // Add files to queue
+            for (let file of files) {
+                uploadQueue.push({
+                    id: Math.random(),
+                    file: file,
+                    status: 'pending',
+                    result: null,
+                    element: null
+                });
+                totalStats.pending++;
+            }
+
+            // Render queue UI
+            renderQueue();
+
+            // Clear input to allow re-selecting same files
+            e.target.value = '';
+
+            // Start processing
+            processQueue();
+        });
+
+        function renderQueue() {
+            const messageDiv = document.getElementById('responseMessage');
+            const queueContainer = document.getElementById('uploadQueue') || createQueueContainer();
+
+            // Update summary
+            const summary = `Pending: ${totalStats.pending} | Processing: ${uploadInProgress} | Success: ${totalStats.success} | Failed: ${totalStats.failed}`;
+            let html = `<div style="margin-bottom: 0.5rem; font-weight: 500; color: #2c3e50;">${summary}</div>`;
+
+            uploadQueue.forEach(item => {
+                const statusClass = item.status;
+                const statusText = item.status === 'pending' ? 'Queued...' :
+                    item.status === 'uploading' ? 'Uploading...' :
+                    item.status === 'success' ? `✓ Uploaded (Total: ${item.result.total ? item.result.total.toFixed(2) : 'N/A'})` :
+                    item.status === 'error' ? `✗ Failed: ${item.result}` : '';
+
+                html += `
+                    <div class="upload-item ${statusClass}" id="upload-${item.id}">
+                        <div class="upload-filename">📄 ${item.file.name}</div>
+                        <div class="upload-progress"><div class="upload-progress-bar"></div></div>
+                        <div class="upload-status">${statusText}</div>
                     </div>
                 `;
-                return;
-            }
+            });
 
-            const formData = new FormData();
-            for (let i = 0; i < files.length; i++) {
-                formData.append('receiptFiles', files[i]);
-            }
+            queueContainer.innerHTML = html;
+        }
 
+        function createQueueContainer() {
+            const messageDiv = document.getElementById('responseMessage');
+            const container = document.createElement('div');
+            container.id = 'uploadQueue';
+            container.className = 'upload-queue';
+            messageDiv.appendChild(container);
+            return container;
+        }
+
+        async function processQueue() {
+            while (uploadInProgress < MAX_CONCURRENT && uploadQueue.length > 0) {
+                const item = uploadQueue.find(i => i.status === 'pending');
+                if (!item) break;
+
+                item.status = 'uploading';
+                uploadInProgress++;
+                totalStats.pending--;
+                renderQueue();
+
+                // Upload in parallel
+                uploadFile(item).then(() => {
+                    uploadInProgress--;
+                    processQueue();
+                });
+            }
+        }
+
+        async function uploadFile(item) {
             try {
+                const formData = new FormData();
+                formData.append('receiptFiles', item.file);
+
                 const response = await fetch('/api/receipts/upload', {
                     method: 'POST',
                     body: formData
@@ -231,40 +316,24 @@
 
                 if (response.ok) {
                     const data = await response.json();
-                    if (Array.isArray(data)) {
-                        const totals = data.map(r => (r.total || 0).toFixed(2));
-                        responseDiv.innerHTML = `
-                            <div class="alert alert-success">
-                                <strong>Success!</strong> ${data.length} receipts uploaded and parsed successfully.
-                                <br>Totals: ${totals.join(', ')}
-                            </div>
-                        `;
-                    } else {
-                        responseDiv.innerHTML = `
-                            <div class="alert alert-success">
-                                <strong>Success!</strong> Receipt uploaded and parsed successfully.
-                                <br>Total: ${((data.total || 0).toFixed ? data.total.toFixed(2) : data.total)}
-                                <br>Items: ${data.items ? data.items.length : 0}
-                            </div>
-                        `;
-                    }
-                    document.getElementById('uploadForm').reset();
+                    // Handle both single receipt and array
+                    const result = Array.isArray(data) ? data[0] : data;
+                    item.status = 'success';
+                    item.result = result;
+                    totalStats.success++;
                 } else {
                     const error = await response.text();
-                    responseDiv.innerHTML = `
-                        <div class="alert alert-danger">
-                            <strong>Error!</strong> Failed to upload receipt(s). ${error}
-                        </div>
-                    `;
+                    item.status = 'error';
+                    item.result = error || 'Upload failed';
+                    totalStats.failed++;
                 }
             } catch (error) {
-                responseDiv.innerHTML = `
-                    <div class="alert alert-danger">
-                        <strong>Error!</strong> ${error.message}
-                    </div>
-                `;
+                item.status = 'error';
+                item.result = error.message;
+                totalStats.failed++;
             }
-        });
+            renderQueue();
+        }
     </script>
 </body>
 </html>
