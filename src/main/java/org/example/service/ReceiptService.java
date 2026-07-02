@@ -21,6 +21,13 @@ import org.springframework.web.reactive.function.client.WebClient;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.example.dto.UpdateItemDTO;
+import org.example.dto.UpdateReceiptDTO;
 
 @Service
 @RequiredArgsConstructor
@@ -103,7 +110,7 @@ public class ReceiptService {
 
     private Receipt convertDTOToEntity(ReceiptDataDTO dto) {
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
 
         Receipt receipt = Receipt.builder()
                 .shopName(dto.getShopName())
@@ -141,6 +148,64 @@ public class ReceiptService {
     public Page<Receipt> searchReceipts(String shopName, Pageable pageable) {
         // This is a simple implementation. You can enhance it with more filtering options
         return receiptRepository.findAll(pageable);
+    }
+
+    @Transactional
+    public Receipt updateReceipt(Long id, UpdateReceiptDTO dto) {
+        Receipt receipt = receiptRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Receipt not found with ID: " + id));
+
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+        if (dto.getShopName() != null) receipt.setShopName(dto.getShopName());
+        if (dto.getDate() != null) receipt.setDate(LocalDate.parse(dto.getDate(), dateFormatter));
+        if (dto.getTime() != null) receipt.setTime(LocalTime.parse(dto.getTime(), timeFormatter));
+        if (dto.getTotal() != null) receipt.setTotal(dto.getTotal());
+
+        // Handle items: update existing, add new, remove missing
+        List<UpdateItemDTO> incoming = dto.getItems() != null ? dto.getItems() : new ArrayList<>();
+
+        Map<Long, Item> existingById = receipt.getItems().stream()
+                .filter(i -> i.getId() != null)
+                .collect(Collectors.toMap(Item::getId, i -> i));
+
+        List<Long> keepIds = new ArrayList<>();
+
+        for (UpdateItemDTO it : incoming) {
+            if (it.getId() != null && existingById.containsKey(it.getId())) {
+                Item existing = existingById.get(it.getId());
+                if (it.getName() != null) existing.setName(it.getName());
+                if (it.getEnglishName() != null) existing.setEnglishName(it.getEnglishName());
+                if (it.getCategory() != null) existing.setCategory(it.getCategory());
+                if (it.getPrice() != null) existing.setPrice(it.getPrice());
+                keepIds.add(existing.getId());
+            } else {
+                // new item
+                Item newItem = Item.builder()
+                        .name(it.getName())
+                        .englishName(it.getEnglishName())
+                        .category(it.getCategory())
+                        .price(it.getPrice())
+                        .receipt(receipt)
+                        .build();
+                receipt.getItems().add(newItem);
+            }
+        }
+
+        // Remove items not present in incoming list
+        List<Item> toRemove = receipt.getItems().stream()
+                .filter(i -> i.getId() != null && !keepIds.contains(i.getId()))
+                .collect(Collectors.toList());
+
+        for (Item r : toRemove) {
+            receipt.getItems().remove(r);
+            itemRepository.deleteById(r.getId());
+        }
+
+        Receipt saved = receiptRepository.save(receipt);
+        log.info("Receipt updated with ID: {}", saved.getId());
+        return saved;
     }
 
     @Transactional

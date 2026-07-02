@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.example.dto.UpdateReceiptDTO;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -79,6 +80,18 @@ public class ReceiptController {
         } catch (Exception e) {
             log.error("Error deleting receipt: {}", e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Receipt> updateReceipt(@PathVariable Long id, @RequestBody UpdateReceiptDTO dto) {
+        log.info("Updating receipt with ID: {}", id);
+        try {
+            Receipt updated = receiptService.updateReceipt(id, dto);
+            return ResponseEntity.ok(updated);
+        } catch (Exception e) {
+            log.error("Error updating receipt: {}", e.getMessage(), e);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
     }
 }

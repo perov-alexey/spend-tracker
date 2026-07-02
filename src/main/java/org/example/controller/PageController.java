@@ -6,6 +6,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @Controller
@@ -35,6 +36,12 @@ public class PageController {
     public String receiptsPage(Model model) {
         model.addAttribute("receipts", receiptService.getAllReceipts(PageRequest.of(0, 10)));
         return "receipts";
+    }
+
+    @GetMapping("/receipts/{id}/edit")
+    public String editReceiptPage(@PathVariable Long id, Model model) {
+        model.addAttribute("receiptId", id);
+        return "edit_receipt";
     }
 }
 
