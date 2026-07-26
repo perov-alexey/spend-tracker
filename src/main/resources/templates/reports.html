@@ -263,7 +263,11 @@
             </div>
 
             <div id="summary" class="card" style="display: none;">
-                <h3>Summary for Google</h3>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3>Summary for Google</h3>
+
+                    <button onclick="copyTable()" class="btn">Copy to Clipboard</button>
+                </div>
                 <div class="stats-grid" id="summaryContainer">
                     <table id="reportTable">
                         <thead>
@@ -495,6 +499,15 @@
         }
 
         function displaySummary(summary) {
+            const categoryMap = {
+                FOOD_GROCERIES: "Еда / Продукты",
+                UTILITIES: "Коммуналка (вкл. велопарковку)",
+                TRANSPORTATION: "Транспорт",
+                ENTERTAINMENT_HOBBIES: "Развлечения / Хобби",
+                HEALTHCARE: "Здоровье / Страховка",
+                MISCELLANEOUS: "Прочее"
+            };
+
             const tableBody = document.getElementById('summaryTableBody');
 
             for (const item of summary) {
@@ -505,7 +518,7 @@
                 const totalCell = document.createElement('td');
 
                 dateCell.textContent = item.date;
-                categoryCell.textContent = item.category;
+                categoryCell.textContent = categoryMap[item.category] || item.category;
                 shopNameCell.textContent = item.shopName;
                 totalCell.textContent = item.total;
 
@@ -515,6 +528,25 @@
                 row.appendChild(totalCell);
                 tableBody.appendChild(row);
             }
+        }
+
+        function copyTable() {
+            const rows = document.querySelectorAll("#reportTable tr");
+
+            let text = "";
+
+            rows.forEach(row => {
+                const cells = row.querySelectorAll("td");
+
+                const values = Array.from(cells)
+                    .map(cell => cell.innerText.trim());
+
+                text += values.join("\t") + "\n";
+            });
+
+            navigator.clipboard.writeText(text)
+                .then(() => alert("Copied to clipboard!"))
+                .catch(err => console.error(err));
         }
     </script>
 </body>
