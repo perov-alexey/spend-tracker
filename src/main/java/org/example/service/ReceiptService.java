@@ -81,6 +81,13 @@ public class ReceiptService {
             Receipt receipt = convertDTOToEntity(receiptData);
             receipt.setFilename(filename);
 
+            boolean isValidReceipt = validateReceipt(receipt);
+            if (isValidReceipt) {
+                receipt.setValidationStatus(ValidationStatus.VALID);
+            } else {
+                receipt.setValidationStatus(ValidationStatus.INVALID);
+            }
+
             Receipt savedReceipt = receiptRepository.save(receipt);
 
             log.info("Receipt successfully saved with ID: {}", savedReceipt.getId());
@@ -148,7 +155,7 @@ public class ReceiptService {
         if (receipt.getShopName() == null || receipt.getShopName().isEmpty()) {
             return false;
         }
-        if (receipt.getDate() == null) {
+        if (receipt.getDate() == null || receipt.getDate().isBefore(LocalDate.now().minusDays(60)) || receipt.getDate().isAfter(LocalDate.now().plusDays(1))) {
             return false;
         }
         if (receipt.getTime() == null) {

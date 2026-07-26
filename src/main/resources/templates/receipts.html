@@ -188,6 +188,26 @@
             color: white;
             margin-top: 3rem;
         }
+
+        .pagination {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .pagination a,
+        .pagination strong {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            text-decoration: none;
+        }
+
+        .pagination strong {
+            background: #0d6efd;
+            color: white;
+        }
     </style>
 </head>
 <body>
@@ -265,6 +285,19 @@
                         </th:block>
                     </tbody>
                 </table>
+
+                <div class="pagination">
+                    <span>
+                        <a th:if="${receipts.hasPrevious()}" th:href="@{/receipts(page=${receipts.number - 1})}">← Previous</a>
+                    </span>
+                    <span th:each="pageNumber : ${#numbers.sequence(0, receipts.totalPages - 1)}">
+                        <a th:if="${pageNumber != receipts.number}" th:href="@{/receipts(page=${pageNumber})}" th:text="${pageNumber + 1}"></a>
+                        <strong th:if="${pageNumber == receipts.number}" th:text="${pageNumber + 1}"></strong>
+                    </span>
+                    <span>
+                        <a th:if="${receipts.hasNext()}" th:href="@{/receipts(page=${receipts.number + 1})}">Next →</a>
+                    </span>
+                </div>
 
                 <div style="margin-top: 1.5rem; text-align: center; color: #7f8c8d;">
                     <p>Click on a receipt to view details</p>
@@ -437,9 +470,11 @@
                 const onclickAttr = row.getAttribute('onclick');
                 if (onclickAttr && onclickAttr.includes(`toggleDetails(${r.id})`)) {
                     row.querySelectorAll('td')[0].innerText = r.shopName || '';
-                    row.querySelectorAll('td')[1].innerText = r.date || '';
-                    row.querySelectorAll('td')[2].innerText = r.time || '';
-                    row.querySelectorAll('td')[3].innerText = (r.total != null) ? Number(r.total).toFixed(2) : '';
+                    row.querySelectorAll('td')[1].innerText = r.category || '';
+                    row.querySelectorAll('td')[2].innerText = r.date || '';
+                    row.querySelectorAll('td')[3].innerText = r.time || '';
+                    row.querySelectorAll('td')[4].innerText = (r.total != null) ? Number(r.total).toFixed(2) : '';
+                    row.querySelectorAll('td')[5].innerText = (r.validationStatus == 'VALID') ? '✅' : '❌';
                 }
             });
         }

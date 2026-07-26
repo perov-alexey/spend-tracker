@@ -3,11 +3,13 @@ package org.example.controller;
 import lombok.RequiredArgsConstructor;
 import org.example.service.ReceiptService;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 @RequestMapping("/")
@@ -18,7 +20,7 @@ public class PageController {
 
     @GetMapping
     public String index(Model model) {
-        model.addAttribute("receipts", receiptService.getAllReceipts(PageRequest.of(0, 5)));
+        model.addAttribute("receipts", receiptService.getAllReceipts(PageRequest.of(0, 5, Sort.by("date"))));
         return "index";
     }
 
@@ -33,8 +35,8 @@ public class PageController {
     }
 
     @GetMapping("/receipts")
-    public String receiptsPage(Model model) {
-        model.addAttribute("receipts", receiptService.getAllReceipts(PageRequest.of(0, 10)));
+    public String receiptsPage(@RequestParam(defaultValue = "0") int page, Model model) {
+        model.addAttribute("receipts", receiptService.getAllReceipts(PageRequest.of(page, 10, Sort.by("date").descending())));
         return "receipts";
     }
 
