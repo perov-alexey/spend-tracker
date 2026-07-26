@@ -262,6 +262,24 @@
                 </div>
             </div>
 
+            <div id="summary" class="card" style="display: none;">
+                <h3>Summary for Google</h3>
+                <div class="stats-grid" id="summaryContainer">
+                    <table id="reportTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Shop</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="summaryTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <div id="noData" class="no-data" style="display: none;">
                 <p>No data available for the selected date range. Please select a different range or upload receipts.</p>
             </div>
@@ -297,14 +315,16 @@
             document.getElementById('statistics').style.display = 'none';
             document.getElementById('chartsContainer').style.display = 'none';
             document.getElementById('dailyChartContainer').style.display = 'none';
+            document.getElementById('summary').style.display = 'block';
             document.getElementById('noData').style.display = 'none';
 
             try {
-                const [stats, categoryData, shopData, dailyData] = await Promise.all([
+                const [stats, categoryData, shopData, dailyData, summary] = await Promise.all([
                     fetch(`/api/reports/statistics?startDate=${startDate}&endDate=${endDate}`).then(r => r.json()),
                     fetch(`/api/reports/spending-by-category?startDate=${startDate}&endDate=${endDate}`).then(r => r.json()),
                     fetch(`/api/reports/spending-by-shop?startDate=${startDate}&endDate=${endDate}`).then(r => r.json()),
-                    fetch(`/api/reports/daily-spending?startDate=${startDate}&endDate=${endDate}`).then(r => r.json())
+                    fetch(`/api/reports/daily-spending?startDate=${startDate}&endDate=${endDate}`).then(r => r.json()),
+                    fetch(`/api/reports/summary?startDate=${startDate}&endDate=${endDate}`).then(r => r.json())
                 ]);
 
                 document.getElementById('loading').style.display = 'none';
@@ -327,6 +347,8 @@
                 if (Object.keys(dailyData).length > 0) {
                     displayDailyChart(dailyData);
                 }
+
+                displaySummary(summary);
 
                 document.getElementById('statistics').style.display = 'block';
                 document.getElementById('chartsContainer').style.display = 'grid';
@@ -471,7 +493,29 @@
                 }
             });
         }
+
+        function displaySummary(summary) {
+            const tableBody = document.getElementById('summaryTableBody');
+
+            for (const item of summary) {
+                const row = document.createElement('tr');
+                const dateCell = document.createElement('td');
+                const categoryCell = document.createElement('td');
+                const shopNameCell = document.createElement('td');
+                const totalCell = document.createElement('td');
+
+                dateCell.textContent = item.date;
+                categoryCell.textContent = item.category;
+                shopNameCell.textContent = item.shopName;
+                totalCell.textContent = item.total;
+
+                row.appendChild(dateCell);
+                row.appendChild(categoryCell);
+                row.appendChild(shopNameCell);
+                row.appendChild(totalCell);
+                tableBody.appendChild(row);
+            }
+        }
     </script>
 </body>
 </html>
-

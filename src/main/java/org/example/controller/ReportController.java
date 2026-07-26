@@ -2,12 +2,14 @@ package org.example.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.example.entity.Receipt;
 import org.example.service.ReportService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -61,6 +63,15 @@ public class ReportController {
         log.info("Generating statistics report from {} to {}", startDate, endDate);
         Map<String, Object> statistics = reportService.getStatistics(startDate, endDate);
         return ResponseEntity.ok(statistics);
+    }
+
+    @GetMapping("/summary")
+    public ResponseEntity<List<Receipt>> getSummary(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        log.info("Generating summary report from {} to {}", startDate, endDate);
+        List<Receipt> summary = reportService.getSummary(startDate, endDate);
+        return ResponseEntity.ok(summary);
     }
 }
 

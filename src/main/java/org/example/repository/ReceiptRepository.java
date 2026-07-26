@@ -1,9 +1,9 @@
 package org.example.repository;
 
-import org.example.entity.Category;
 import org.example.entity.Receipt;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -16,6 +16,6 @@ public interface ReceiptRepository extends JpaRepository<Receipt, Long> {
 
     List<Receipt> findByDateBetween(LocalDate startDate, LocalDate endDate);
 
-    List<Receipt> findByShopName(String shopName);
+    List<Receipt> findByDateBetween(LocalDate startDate, LocalDate endDate, Sort sort);
 }
 

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.entity.Category;
 import org.example.entity.Receipt;
 import org.example.repository.ReceiptRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -103,6 +104,12 @@ public class ReportService {
                 .count());
 
         return stats;
+    }
+
+    public List<Receipt> getSummary(LocalDate startDate, LocalDate endDate) {
+        log.info("Generating summary report from {} to {}", startDate, endDate);
+
+        return receiptRepository.findByDateBetween(startDate, endDate, Sort.by("date"));
     }
 }
 
