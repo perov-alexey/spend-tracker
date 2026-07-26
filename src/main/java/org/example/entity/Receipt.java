@@ -52,5 +52,8 @@ public class Receipt {
 
     @Column(nullable = false)
     private String totalRaw;
+
+    @Column
+    private String filename;
 }
 

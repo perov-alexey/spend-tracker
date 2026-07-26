@@ -4,11 +4,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.entity.Receipt;
 import org.example.service.ReceiptService;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -65,6 +67,21 @@ public class ReceiptController {
         try {
             Receipt receipt = receiptService.getReceiptById(id);
             return ResponseEntity.ok(receipt);
+        } catch (Exception e) {
+            log.error("Receipt not found: {}", id);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+
+    @GetMapping("/{id}/image")
+    @ResponseBody
+    public ResponseEntity<Resource> getReceiptsImage(@PathVariable Long id) {
+        log.info("Fetching receipt's image fore receipt ID: {}", id);
+        try {
+            Resource image = receiptService.getReceiptsImage(id);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.IMAGE_JPEG)
+                    .body(image);
         } catch (Exception e) {
             log.error("Receipt not found: {}", id);
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();

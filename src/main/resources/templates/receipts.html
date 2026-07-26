@@ -246,9 +246,19 @@
                                 </td>
                             </tr>
                             <tr class="details-row" th:id="'details-' + ${receipt.id}" th:attr="data-receipt-id=${receipt.id}">
-                                <td colspan="6">
+                                <td colspan="3">
                                     <div class="details-cell">
-                                        <!-- Photo placeholder -->
+                                        <img th:src="@{/api/receipts/{id}/image(id=${receipt.id})}" alt="Receipt" width="100%">
+                                    </div>
+                                </td>
+                                <td colspan="4">
+                                    <div class="details-cell">
+                                        <p><strong>AI Output:</strong></p>
+                                        <p><strong>Shop Name:</strong> <span th:text="${receipt.shopNameRaw}"></span></p>
+                                        <p><strong>Category:</strong> <span th:text="${receipt.categoryRaw}"></span></p>
+                                        <p><strong>Date:</strong> <span th:text="${receipt.dateRaw}"></span></p>
+                                        <p><strong>Time:</strong> <span th:text="${receipt.timeRaw}"></span></p>
+                                        <p><strong>Total:</strong> <span th:text="${receipt.totalRaw}"></span></p>
                                     </div>
                                 </td>
                             </tr>

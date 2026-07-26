@@ -9,6 +9,8 @@ import org.example.entity.ValidationStatus;
 import org.example.repository.ReceiptRepository;
 import org.hibernate.boot.model.naming.IllegalIdentifierException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -19,10 +21,16 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.UUID;
 
 import org.example.dto.UpdateReceiptDTO;
 
@@ -36,6 +44,8 @@ public class ReceiptService {
 
     @Value("${receipt.parser.url}")
     private String parserServiceUrl;
+    @Value("${receipt.storage.path}")
+    private String storagePath;
 
     @Transactional
     public Receipt uploadAndProcessReceipt(MultipartFile file) {
@@ -60,8 +70,17 @@ public class ReceiptService {
                 throw new RuntimeException("Failed to parse receipt: Service returned null");
             }
 
+            String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+            String filename = timestamp + "_" + UUID.randomUUID() + ".jpg";
+
+            Path path = Paths.get(storagePath, filename);
+            Files.createDirectories(path.getParent());
+            file.transferTo(path);
+
             // Convert DTO to entity and save
             Receipt receipt = convertDTOToEntity(receiptData);
+            receipt.setFilename(filename);
+
             Receipt savedReceipt = receiptRepository.save(receipt);
 
             log.info("Receipt successfully saved with ID: {}", savedReceipt.getId());
@@ -154,6 +173,14 @@ public class ReceiptService {
                 .orElseThrow(() -> new RuntimeException("Receipt not found with ID: " + id));
     }
 
+    public Resource getReceiptsImage(Long id) {
+        Receipt receipt = receiptRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Receipt not found with ID: " + id));
+
+        Path path = Paths.get(storagePath, receipt.getFilename());
+        return new FileSystemResource(path);
+    }
+
     @Transactional
     public Receipt updateReceipt(Long id, UpdateReceiptDTO dto) {
         Receipt receipt = receiptRepository.findById(id)
@@ -180,9 +207,19 @@ public class ReceiptService {
     @Transactional
     public void deleteReceipt(Long id) {
         log.info("Deleting receipt with ID: {}", id);
-        if (!receiptRepository.existsById(id)) {
-            throw new RuntimeException("Receipt not found with ID: " + id);
+
+        Receipt receipt = receiptRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Receipt not found with ID: " + id));
+
+        if (receipt.getFilename() != null) {
+            Path path = Paths.get(storagePath, receipt.getFilename());
+            try {
+                Files.deleteIfExists(path);
+            } catch (IOException e) {
+                log.error("Error deleting file: {}", path, e);
+            }
         }
+
         receiptRepository.deleteById(id);
         log.info("Receipt successfully deleted with ID: {}", id);
     }
