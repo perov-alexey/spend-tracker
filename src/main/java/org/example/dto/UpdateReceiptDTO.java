@@ -1,16 +1,18 @@
 package org.example.dto;
 
 import lombok.Data;
+import org.example.entity.Category;
 
-import java.util.List;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Data
 public class UpdateReceiptDTO {
     private Long id;
     private String shopName;
-    private String date; // YYYY-MM-DD
-    private String time; // HH:mm
-    private List<UpdateItemDTO> items;
+    private LocalDate date; // YYYY-MM-DD
+    private LocalTime time; // HH:mm
+    private Category category;
     private Double total;
 }
 

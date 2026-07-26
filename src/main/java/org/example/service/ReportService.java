@@ -3,9 +3,7 @@ package org.example.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.entity.Category;
-import org.example.entity.Item;
 import org.example.entity.Receipt;
-import org.example.repository.ItemRepository;
 import org.example.repository.ReceiptRepository;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +17,6 @@ import java.util.stream.Collectors;
 public class ReportService {
 
     private final ReceiptRepository receiptRepository;
-    private final ItemRepository itemRepository;
 
     /**
      * Generate total spending by category for a given date range
@@ -30,10 +27,9 @@ public class ReportService {
         List<Receipt> receipts = receiptRepository.findByDateBetween(startDate, endDate);
 
         return receipts.stream()
-                .flatMap(receipt -> receipt.getItems().stream())
                 .collect(Collectors.groupingBy(
-                        Item::getCategory,
-                        Collectors.summingDouble(Item::getPrice)
+                        Receipt::getCategory,
+                        Collectors.summingDouble(Receipt::getTotal)
                 ));
     }
 
@@ -105,9 +101,6 @@ public class ReportService {
                 .map(Receipt::getShopName)
                 .distinct()
                 .count());
-        stats.put("totalItems", receipts.stream()
-                .mapToLong(r -> r.getItems().size())
-                .sum());
 
         return stats;
     }

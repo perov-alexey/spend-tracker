@@ -220,7 +220,6 @@
                         <th>Shop Name</th>
                         <th>Date</th>
                         <th>Total</th>
-                        <th>Items Count</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -228,7 +227,6 @@
                         <td th:text="${receipt.shopName}"></td>
                         <td th:text="${receipt.date}"></td>
                         <td th:text="${#numbers.formatDecimal(receipt.total, 1, 2)}"></td>
-                        <td th:text="${receipt.items.size()}"></td>
                     </tr>
                 </tbody>
             </table>

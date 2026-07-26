@@ -1,6 +1,5 @@
 package org.example.entity;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -8,10 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.List;
 
 @Entity
 @Table(name = "receipts")
@@ -24,29 +20,37 @@ public class Receipt {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column
     private String shopName;
 
-    @Column(nullable = false)
+    @Column
     private LocalDate date;
 
-    @Column(nullable = false)
-    @JsonFormat(pattern = "HH:mm")
+    @Column
     private LocalTime time;
 
-    @Column(nullable = false)
+    @Column
+    private Category category;
+
+    @Column
     private Double total;
 
-    @OneToMany(mappedBy = "receipt", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    @Builder.Default
-    private List<Item> items = new ArrayList<>();
+    @Column(nullable = false)
+    private ValidationStatus validationStatus;
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    @Column(nullable = false)
+    private String shopNameRaw;
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
+    @Column(nullable = false)
+    private String dateRaw;
+
+    @Column(nullable = false)
+    private String timeRaw;
+
+    @Column(nullable = false)
+    private String categoryRaw;
+
+    @Column(nullable = false)
+    private String totalRaw;
 }
 

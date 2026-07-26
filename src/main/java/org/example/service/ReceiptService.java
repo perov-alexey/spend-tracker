@@ -3,10 +3,11 @@ package org.example.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.dto.ReceiptDataDTO;
-import org.example.entity.Item;
+import org.example.entity.Category;
 import org.example.entity.Receipt;
-import org.example.repository.ItemRepository;
+import org.example.entity.ValidationStatus;
 import org.example.repository.ReceiptRepository;
+import org.hibernate.boot.model.naming.IllegalIdentifierException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,12 +22,8 @@ import org.springframework.web.reactive.function.client.WebClient;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.time.format.DateTimeParseException;
 
-import org.example.dto.UpdateItemDTO;
 import org.example.dto.UpdateReceiptDTO;
 
 @Service
@@ -35,7 +32,6 @@ import org.example.dto.UpdateReceiptDTO;
 public class ReceiptService {
 
     private final ReceiptRepository receiptRepository;
-    private final ItemRepository itemRepository;
     private final WebClient webClient;
 
     @Value("${receipt.parser.url}")
@@ -77,63 +73,76 @@ public class ReceiptService {
         }
     }
 
-    @Transactional
-    public Receipt uploadAndProcessReceipt(String imagePath) {
-        try {
-            log.info("Processing receipt from: {}", imagePath);
-
-            // Call the external receipt parsing service
-            ReceiptDataDTO receiptData = webClient
-                    .post()
-                    .uri(parserServiceUrl)
-                    .bodyValue(imagePath)
-                    .retrieve()
-                    .bodyToMono(ReceiptDataDTO.class)
-                    .block();
-
-            if (receiptData == null) {
-                throw new RuntimeException("Failed to parse receipt: Service returned null");
-            }
-
-            // Convert DTO to entity and save
-            Receipt receipt = convertDTOToEntity(receiptData);
-            Receipt savedReceipt = receiptRepository.save(receipt);
-
-            log.info("Receipt successfully saved with ID: {}", savedReceipt.getId());
-            return savedReceipt;
-
-        } catch (Exception e) {
-            log.error("Error processing receipt: {}", e.getMessage(), e);
-            throw new RuntimeException("Error processing receipt: " + e.getMessage(), e);
-        }
-    }
-
     private Receipt convertDTOToEntity(ReceiptDataDTO dto) {
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
 
+        ValidationStatus validationStatus = ValidationStatus.VALID;
+
+        // Populate the Receipt entity with raw data from parser service
         Receipt receipt = Receipt.builder()
-                .shopName(dto.getShopName())
-                .date(LocalDate.parse(dto.getDate(), dateFormatter))
-                .time(LocalTime.parse(dto.getTime(), timeFormatter))
-                .total(dto.getTotal())
+                .shopNameRaw(dto.getShopName())
+                .dateRaw(dto.getDate())
+                .timeRaw(dto.getTime())
+                .totalRaw(dto.getTotal())
+                .categoryRaw(dto.getCategory())
                 .build();
 
-        // Convert items
-        if (dto.getItems() != null) {
-            dto.getItems().forEach(itemDTO -> {
-                Item item = Item.builder()
-                        .name(itemDTO.getName())
-                        .englishName(itemDTO.getEnglishName())
-                        .category(itemDTO.getCategory())
-                        .price(itemDTO.getPrice())
-                        .receipt(receipt)
-                        .build();
-                receipt.getItems().add(item);
-            });
+        // Populate the Receipt entity with parsed values. If all values are good, set validation status to VALID,
+        // else skip failed field and set status to INVALID
+        receipt.setShopName(dto.getShopName());
+
+        try {
+            receipt.setDate(LocalDate.parse(dto.getDate(), dateFormatter));
+        } catch (DateTimeParseException e) {
+            log.warn("Can't parse \"date\" field: \"{}\", setting validation status to INVALID", dto.getDate());
+            validationStatus = ValidationStatus.INVALID;
         }
 
+        try {
+            receipt.setTime(LocalTime.parse(dto.getTime(), timeFormatter));
+        } catch (DateTimeParseException e) {
+            log.warn("Can't parse \"time\" field: \"{}\", setting validation status to INVALID", dto.getTime());
+            validationStatus = ValidationStatus.INVALID;
+        }
+
+        try {
+            receipt.setTotal(Double.valueOf(dto.getTotal()));
+        } catch (NumberFormatException e) {
+            log.warn("Can't parse \"total\" field: \"{}\", setting validation status to INVALID", dto.getTotal());
+            validationStatus = ValidationStatus.INVALID;
+        }
+
+        try {
+            receipt.setCategory(Category.valueOf(dto.getCategory()));
+        } catch (IllegalIdentifierException e) {
+            log.warn("Can't parse \"category\" field: \"{}\", setting validation status to INVALID", dto.getCategory());
+            validationStatus = ValidationStatus.INVALID;
+        }
+
+        receipt.setValidationStatus(validationStatus);
+
         return receipt;
+    }
+
+    private boolean validateReceipt(Receipt receipt) {
+        if (receipt.getShopName() == null || receipt.getShopName().isEmpty()) {
+            return false;
+        }
+        if (receipt.getDate() == null) {
+            return false;
+        }
+        if (receipt.getTime() == null) {
+            return false;
+        }
+        if (receipt.getCategory() == null) {
+            return false;
+        }
+        if (receipt.getTotal() < 0) {
+            return false;
+        }
+
+        return true;
     }
 
     public Page<Receipt> getAllReceipts(Pageable pageable) {
@@ -145,62 +154,22 @@ public class ReceiptService {
                 .orElseThrow(() -> new RuntimeException("Receipt not found with ID: " + id));
     }
 
-    public Page<Receipt> searchReceipts(String shopName, Pageable pageable) {
-        // This is a simple implementation. You can enhance it with more filtering options
-        return receiptRepository.findAll(pageable);
-    }
-
     @Transactional
     public Receipt updateReceipt(Long id, UpdateReceiptDTO dto) {
         Receipt receipt = receiptRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Receipt not found with ID: " + id));
 
-        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
-
         if (dto.getShopName() != null) receipt.setShopName(dto.getShopName());
-        if (dto.getDate() != null) receipt.setDate(LocalDate.parse(dto.getDate(), dateFormatter));
-        if (dto.getTime() != null) receipt.setTime(LocalTime.parse(dto.getTime(), timeFormatter));
+        if (dto.getDate() != null) receipt.setDate(dto.getDate());
+        if (dto.getTime() != null) receipt.setTime(dto.getTime());
         if (dto.getTotal() != null) receipt.setTotal(dto.getTotal());
+        if (dto.getCategory() != null) receipt.setCategory(dto.getCategory());
 
-        // Handle items: update existing, add new, remove missing
-        List<UpdateItemDTO> incoming = dto.getItems() != null ? dto.getItems() : new ArrayList<>();
-
-        Map<Long, Item> existingById = receipt.getItems().stream()
-                .filter(i -> i.getId() != null)
-                .collect(Collectors.toMap(Item::getId, i -> i));
-
-        List<Long> keepIds = new ArrayList<>();
-
-        for (UpdateItemDTO it : incoming) {
-            if (it.getId() != null && existingById.containsKey(it.getId())) {
-                Item existing = existingById.get(it.getId());
-                if (it.getName() != null) existing.setName(it.getName());
-                if (it.getEnglishName() != null) existing.setEnglishName(it.getEnglishName());
-                if (it.getCategory() != null) existing.setCategory(it.getCategory());
-                if (it.getPrice() != null) existing.setPrice(it.getPrice());
-                keepIds.add(existing.getId());
-            } else {
-                // new item
-                Item newItem = Item.builder()
-                        .name(it.getName())
-                        .englishName(it.getEnglishName())
-                        .category(it.getCategory())
-                        .price(it.getPrice())
-                        .receipt(receipt)
-                        .build();
-                receipt.getItems().add(newItem);
-            }
-        }
-
-        // Remove items not present in incoming list
-        List<Item> toRemove = receipt.getItems().stream()
-                .filter(i -> i.getId() != null && !keepIds.contains(i.getId()))
-                .collect(Collectors.toList());
-
-        for (Item r : toRemove) {
-            receipt.getItems().remove(r);
-            itemRepository.deleteById(r.getId());
+        boolean isValidReceipt = validateReceipt(receipt);
+        if (isValidReceipt) {
+            receipt.setValidationStatus(ValidationStatus.VALID);
+        } else {
+            receipt.setValidationStatus(ValidationStatus.INVALID);
         }
 
         Receipt saved = receiptRepository.save(receipt);

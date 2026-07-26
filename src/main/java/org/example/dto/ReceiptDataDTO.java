@@ -3,8 +3,6 @@ package org.example.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
-import java.util.List;
-
 @Data
 public class ReceiptDataDTO {
     @JsonProperty("shop_name")
@@ -16,10 +14,10 @@ public class ReceiptDataDTO {
     @JsonProperty("time")
     private String time; // HH:MM
 
-    @JsonProperty("items")
-    private List<ItemDTO> items;
+    @JsonProperty("category")
+    private String category;
 
     @JsonProperty("total")
-    private Double total;
+    private String total;
 }
 

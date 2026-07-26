@@ -175,35 +175,6 @@
             padding-left: 2rem;
         }
 
-        .items-list {
-            list-style: none;
-            padding: 0;
-        }
-
-        .items-list li {
-            padding: 0.5rem 0;
-            border-bottom: 1px solid #ecf0f1;
-        }
-
-        .items-list li:last-child {
-            border-bottom: none;
-        }
-
-        .item-detail {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 0.5rem;
-        }
-
-        .item-name {
-            font-weight: 500;
-        }
-
-        .item-price {
-            color: #27ae60;
-            font-weight: 500;
-        }
-
         .no-receipts {
             text-align: center;
             padding: 2rem;
@@ -251,7 +222,6 @@
                             <th>Date</th>
                             <th>Time</th>
                             <th>Total</th>
-                            <th>Items</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -262,7 +232,6 @@
                                 <td th:text="${receipt.date}"></td>
                                 <td th:text="${receipt.time}"></td>
                                 <td th:text="${#numbers.formatDecimal(receipt.total, 1, 2)}"></td>
-                                <td th:text="${receipt.items.size()}"></td>
                                 <td style="text-align: center;">
                                     <button class="btn-icon" th:onclick="'event.stopPropagation(); openEditModal(' + ${receipt.id} + ')'" title="Edit this receipt" style="background-color: #3498db; color:#fff; padding: 0.4rem 0.8rem; margin-right:4px;">
                                         ✏️
@@ -275,19 +244,7 @@
                             <tr class="details-row" th:id="'details-' + ${receipt.id}" th:attr="data-receipt-id=${receipt.id}">
                                 <td colspan="6">
                                     <div class="details-cell">
-                                        <strong>Items in this receipt:</strong>
-                                        <ul class="items-list">
-                                            <li th:each="item : ${receipt.items}">
-                                                <div class="item-detail">
-                                                    <span class="item-name" th:text="${item.name}"></span>
-                                                    <span class="item-price" th:text="${#numbers.formatDecimal(item.price, 1, 2)}"></span>
-                                                </div>
-                                                <div style="font-size: 0.85rem; color: #7f8c8d;">
-                                                    <span th:text="${item.englishName}"></span> -
-                                                    <span th:text="${item.category}"></span>
-                                                </div>
-                                            </li>
-                                        </ul>
+                                        <!-- Photo placeholder -->
                                     </div>
                                 </td>
                             </tr>
@@ -338,7 +295,6 @@
                     <div class="items" style="margin-top:.5rem">
                         <strong>Items</strong>
                         <div id="modalItemsContainer"></div>
-                        <div style="margin-top:.5rem;"><button type="button" id="modalAddItem" class="btn">Add Item</button></div>
                     </div>
                 </form>
             </div>
@@ -428,37 +384,7 @@
 
             const container = document.getElementById('modalItemsContainer');
             container.innerHTML = '';
-            if (r.items && r.items.length) {
-                r.items.forEach(it => addModalItemRow(it));
-            }
         }
-
-        function addModalItemRow(item) {
-            const id = item && item.id ? item.id : '';
-            const name = item && item.name ? item.name : '';
-            const englishName = item && item.englishName ? item.englishName : '';
-            const category = item && item.category ? item.category : '';
-            const price = item && item.price != null ? item.price : '';
-
-            const row = document.createElement('div');
-            row.className = 'item-row';
-            row.style.marginBottom = '6px';
-            row.innerHTML = `
-                <input type="hidden" class="item-id" value="${id}" />
-                <input type="text" class="item-name" placeholder="Name" value="${name}" required />
-                <input type="text" class="item-english" placeholder="English Name" value="${englishName}" />
-                <select class="item-category">${document.getElementById('categoryTemplate').innerHTML}</select>
-                <input type="number" step="0.01" class="item-price" placeholder="Price" value="${price}" required />
-                <button type="button" class="btn-danger btn-remove">Remove</button>
-            `;
-            const containerEl = document.getElementById('modalItemsContainer');
-            containerEl.appendChild(row);
-            if (category) row.querySelector('.item-category').value = category;
-            row.querySelector('.btn-remove').addEventListener('click', () => row.remove());
-        }
-
-        // Add item in modal
-        document.getElementById('modalAddItem').addEventListener('click', function(e){ e.preventDefault(); addModalItemRow(null); });
 
         // Save modal
         document.getElementById('modalSaveBtn').addEventListener('click', async function(e){
@@ -470,7 +396,6 @@
                 date: document.getElementById('modalDate').value,
                 time: document.getElementById('modalTime').value,
                 total: parseFloat(document.getElementById('modalTotal').value),
-                items: []
             };
 
             // basic validation
@@ -478,18 +403,6 @@
             if (!payload.date) { alert('Date is required'); return; }
             if (!payload.time) { alert('Time is required'); return; }
             if (isNaN(payload.total)) { alert('Total must be a number'); return; }
-
-            const rows = document.getElementById('modalItemsContainer').querySelectorAll('.item-row');
-            for (const r of rows) {
-                const iid = r.querySelector('.item-id').value;
-                const name = r.querySelector('.item-name').value;
-                const englishName = r.querySelector('.item-english').value;
-                const category = r.querySelector('.item-category').value || null;
-                const priceVal = r.querySelector('.item-price').value;
-                if (!name) { alert('Item name is required'); return; }
-                if (!priceVal || isNaN(parseFloat(priceVal))) { alert('Item price is required and must be a number'); return; }
-                payload.items.push({ id: iid ? parseInt(iid) : null, name, englishName, category, price: parseFloat(priceVal) });
-            }
 
             try {
                 const res = await fetch(`/api/receipts/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
@@ -513,22 +426,8 @@
                     row.querySelectorAll('td')[1].innerText = r.date || '';
                     row.querySelectorAll('td')[2].innerText = r.time || '';
                     row.querySelectorAll('td')[3].innerText = (r.total != null) ? Number(r.total).toFixed(2) : '';
-                    row.querySelectorAll('td')[4].innerText = r.items ? r.items.length : 0;
                 }
             });
-            // update details row if present
-            const details = document.getElementById('details-' + r.id);
-            if (details) {
-                const list = details.querySelector('.items-list');
-                if (list) {
-                    list.innerHTML = '';
-                    if (r.items) r.items.forEach(it => {
-                        const li = document.createElement('li');
-                        li.innerHTML = `<div class="item-detail"><span class="item-name">${it.name}</span><span class="item-price">${it.price != null ? Number(it.price).toFixed(2) : ''}</span></div><div style="font-size:0.85rem;color:#7f8c8d;"><span>${it.englishName || ''}</span> - <span>${it.category || ''}</span></div>`;
-                        list.appendChild(li);
-                    });
-                }
-            }
         }
     </script>
 </body>
