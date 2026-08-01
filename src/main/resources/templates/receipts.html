@@ -477,7 +477,7 @@
                     row.querySelectorAll('td')[3].innerText = r.time || '';
                     row.querySelectorAll('td')[4].innerText = (r.total != null) ? Number(r.total).toFixed(2) : '';
                     row.querySelectorAll('td')[5].innerText = (r.validationStatus == 'VALID') ? '✅' : '❌';
-                    row.querySelectorAll('td')[6].innerText = (r.total > 5000) ? '💵';
+                    row.querySelectorAll('td')[6].innerText = (r.total > 5000) ? '💵' : '';
                 }
             });
         }
