@@ -38,19 +38,19 @@ public class Receipt {
     @Column(nullable = false)
     private ValidationStatus validationStatus;
 
-    @Column(nullable = false)
+    @Column
     private String shopNameRaw;
 
-    @Column(nullable = false)
+    @Column
     private String dateRaw;
 
-    @Column(nullable = false)
+    @Column
     private String timeRaw;
 
-    @Column(nullable = false)
+    @Column
     private String categoryRaw;
 
-    @Column(nullable = false)
+    @Column
     private String totalRaw;
 
     @Column

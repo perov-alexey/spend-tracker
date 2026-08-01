@@ -133,7 +133,11 @@ public class ReceiptService {
         }
 
         try {
-            receipt.setTotal(Double.valueOf(dto.getTotal()));
+            if (dto.getTotal() != null) {
+                receipt.setTotal(Double.valueOf(dto.getTotal()));
+            } else {
+                throw new NumberFormatException("Receipt total is set to null");
+            }
         } catch (NumberFormatException e) {
             log.warn("Can't parse \"total\" field: \"{}\", setting validation status to INVALID", dto.getTotal());
             validationStatus = ValidationStatus.INVALID;
