@@ -109,7 +109,7 @@ public class ReportService {
     public List<Receipt> getSummary(LocalDate startDate, LocalDate endDate) {
         log.info("Generating summary report from {} to {}", startDate, endDate);
 
-        return receiptRepository.findByDateBetween(startDate, endDate, Sort.by("date"));
+        return receiptRepository.findByDateBetween(startDate, endDate, Sort.by("date", "total"));
     }
 }
 
