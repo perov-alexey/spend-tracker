@@ -119,15 +119,23 @@ public class ReceiptService {
         receipt.setShopName(dto.getShopName());
 
         try {
-            receipt.setDate(LocalDate.parse(dto.getDate(), dateFormatter));
-        } catch (DateTimeParseException e) {
+            if (dto.getDate() != null) {
+                receipt.setDate(LocalDate.parse(dto.getDate(), dateFormatter));
+            } else {
+                throw new IllegalArgumentException("Receipt date is set to null");
+            }
+        } catch (IllegalArgumentException | DateTimeParseException e) {
             log.warn("Can't parse \"date\" field: \"{}\", setting validation status to INVALID", dto.getDate());
             validationStatus = ValidationStatus.INVALID;
         }
 
         try {
-            receipt.setTime(LocalTime.parse(dto.getTime(), timeFormatter));
-        } catch (DateTimeParseException e) {
+            if (dto.getTime() != null) {
+                receipt.setTime(LocalTime.parse(dto.getTime(), timeFormatter));
+            } else {
+                throw new IllegalArgumentException("Receipt time is set to null");
+            }
+        } catch (IllegalArgumentException | DateTimeParseException e) {
             log.warn("Can't parse \"time\" field: \"{}\", setting validation status to INVALID", dto.getTime());
             validationStatus = ValidationStatus.INVALID;
         }
