@@ -1,4 +1,4 @@
-# Receipt Reader Application
+# Spend Tracker Application
 
 A Spring Boot web application for parsing and analyzing shop receipts. Upload receipts, parse them using an external service, store the data in PostgreSQL, and generate detailed spending reports.
 
@@ -17,7 +17,7 @@ A Spring Boot web application for parsing and analyzing shop receipts. Upload re
 ## Project Structure
 
 ```
-receipt-reader/
+spend-tracker/
 ├── src/
 │   ├── main/
 │   │   ├── java/org/example/
@@ -130,7 +130,7 @@ Or build and run the JAR:
 
 ```bash
 mvn package
-java -jar target/receipt-reader-1.0-SNAPSHOT.jar
+java -jar target/spend-tracker-1.0-SNAPSHOT.jar
 ```
 
 The application will start on `http://localhost:8080`
