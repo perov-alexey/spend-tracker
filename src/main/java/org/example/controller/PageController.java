@@ -36,7 +36,7 @@ public class PageController {
 
     @GetMapping("/receipts")
     public String receiptsPage(@RequestParam(defaultValue = "0") int page, Model model) {
-        model.addAttribute("receipts", receiptService.getAllReceipts(PageRequest.of(page, 10, Sort.by("date").descending())));
+        model.addAttribute("receipts", receiptService.getAllReceipts(PageRequest.of(page, 20, Sort.by("date").descending())));
         return "receipts";
     }
 
