@@ -59,20 +59,33 @@ receipt-reader/
 - Java 17+
 - Maven 3.6+
 - Docker & Docker Compose
-- A receipt parsing service running on `http://localhost:5000/parse`
+- A receipt parsing service running at the URL set in `RECEIPT_PARSER_URL`
 
 ## Installation & Setup
 
-### 1. Start PostgreSQL Database
+### 1. Configure Environment and Start PostgreSQL Database
+
+Copy `.env.example` to `.env` and fill in your values. `.env` is ignored by git and is read by both Docker Compose and the application.
+
+| Variable | Description |
+|---|---|
+| `POSTGRES_HOST` | Database host |
+| `POSTGRES_PORT` | Database port |
+| `POSTGRES_DB` | Database name |
+| `POSTGRES_USER` | Database user |
+| `POSTGRES_PASSWORD` | Database password |
+| `RECEIPT_PARSER_URL` | URL of the receipt parsing service |
+| `RECEIPT_STORAGE_PATH` | Directory where uploaded receipt images are stored |
+
+The application imports `.env` as a `.properties` file, so don't wrap values in quotes, and use forward slashes in Windows paths (`D:/receipts/`) or escape backslashes (`D:\\receipts\\`). Real environment variables with the same names take precedence over `.env`.
+
+Then start the database:
 
 ```bash
 docker-compose up -d
 ```
 
-This will start PostgreSQL on `localhost:5432` with:
-- Database: `receipt_reader`
-- Username: `postgres`
-- Password: `postgres`
+This will start PostgreSQL with the database, user and password from `.env`. These values are applied only when the database volume is first created. To change them later, update the role manually or recreate the volume (`docker-compose down -v` deletes all data).
 
 ### 2. Build the Application
 
@@ -82,10 +95,10 @@ mvn clean install
 
 ### 3. Configure External Service
 
-Update the `receipt.parser.url` in `src/main/resources/application.properties` to point to your receipt parsing service:
+Set `RECEIPT_PARSER_URL` in `.env` to point to your receipt parsing service:
 
 ```properties
-receipt.parser.url=http://localhost:5000/parse
+RECEIPT_PARSER_URL=http://localhost:8090/parse-receipt
 ```
 
 The external service should accept a POST request with the receipt image path and return JSON in the following format:
@@ -206,11 +219,11 @@ The application supports the following item categories:
 
 ## Configuration
 
+Environment-specific values (database connection details, external service URL, receipt storage path) are set in `.env`; see [step 1](#1-configure-environment-and-start-postgresql-database).
+
 Edit `src/main/resources/application.properties` to customize:
 
 - Server port
-- Database connection details
-- External service URL
 - JPA/Hibernate settings
 - Logging levels
 
@@ -218,12 +231,12 @@ Edit `src/main/resources/application.properties` to customize:
 
 ### Database Connection Issues
 - Ensure PostgreSQL is running: `docker ps`
-- Check database credentials in `application.properties`
-- Verify port 5432 is not blocked
+- Check database credentials in `.env`
+- Verify the port set in `POSTGRES_PORT` is not blocked
 
 ### Receipt Parsing Issues
 - Verify the external parsing service is running
-- Check the `receipt.parser.url` configuration
+- Check `RECEIPT_PARSER_URL` in `.env`
 - Review logs for detailed error messages
 
 ### Port Already in Use
