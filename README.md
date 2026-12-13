@@ -6,7 +6,8 @@ A Spring Boot web application for parsing and analyzing shop receipts. Upload re
 
 - **Receipt Upload & Parsing**: Upload receipt images to be parsed by an external service
 - **Data Storage**: Automatically stores parsed receipt data in PostgreSQL database
-- **Receipt Management**: View all uploaded receipts with detailed item information
+- **Receipt Management**: View, edit and delete receipts, and see the original receipt image
+- **Validation**: Receipts with missing or suspicious data are marked as invalid so you can review and fix them; unusually high totals are flagged
 - **Spending Reports**: Generate comprehensive reports including:
   - Spending by category
   - Spending by shop
@@ -29,26 +30,27 @@ spend-tracker/
 │   │   │   │   ├── ReceiptController.java # Receipt API endpoints
 │   │   │   │   └── ReportController.java  # Report API endpoints
 │   │   │   ├── dto/
-│   │   │   │   ├── ItemDTO.java          # Item data transfer object
-│   │   │   │   └── ReceiptDataDTO.java   # Receipt data transfer object
+│   │   │   │   ├── ReceiptDataDTO.java   # Response from the parsing service
+│   │   │   │   └── UpdateReceiptDTO.java # Request body for editing a receipt
 │   │   │   ├── entity/
 │   │   │   │   ├── Category.java         # Category enum
-│   │   │   │   ├── Item.java             # Item entity
-│   │   │   │   └── Receipt.java          # Receipt entity
+│   │   │   │   ├── Receipt.java          # Receipt entity
+│   │   │   │   └── ValidationStatus.java # VALID / INVALID
 │   │   │   ├── repository/
-│   │   │   │   ├── ItemRepository.java   # Item data access
 │   │   │   │   └── ReceiptRepository.java # Receipt data access
 │   │   │   └── service/
-│   │   │       ├── ReceiptService.java   # Receipt business logic
+│   │   │       ├── ReceiptService.java   # Upload, parsing, validation, editing
 │   │   │       └── ReportService.java    # Report generation logic
 │   │   └── resources/
 │   │       ├── application.properties    # Application configuration
 │   │       └── templates/
+│   │           ├── layout.html           # Shared page layout
 │   │           ├── index.html            # Home page
 │   │           ├── upload.html           # Upload receipt page
 │   │           ├── receipts.html         # View receipts page
+│   │           ├── edit_receipt.html     # Edit receipt page
 │   │           └── reports.html          # Reports page
-│   └── test/
+├── .env.example                          # Template for local configuration
 ├── pom.xml                               # Maven dependencies
 ├── docker-compose.yml                    # PostgreSQL Docker setup
 └── README.md                             # This file
@@ -101,24 +103,20 @@ Set `RECEIPT_PARSER_URL` in `.env` to point to your receipt parsing service:
 RECEIPT_PARSER_URL=http://localhost:8090/parse-receipt
 ```
 
-The external service should accept a POST request with the receipt image path and return JSON in the following format:
+The external service should accept a `multipart/form-data` POST request with the receipt image in a part named `file`, and return JSON in the following format:
 
 ```json
 {
   "shop_name": "Store Name",
   "date": "2024-01-15",
   "time": "14:30",
-  "items": [
-    {
-      "name": "Item Name",
-      "english_name": "Item Name (English)",
-      "category": "GROCERY",
-      "price": 12.50
-    }
-  ],
-  "total": 45.75
+  "category": "FOOD_GROCERIES",
+  "total": "45.75"
 }
 ```
+
+- All values are strings. `date` uses `YYYY-MM-DD`, `time` uses `HH:mm`, and `category` must be one of the [categories](#categories).
+- Any field may be `null` if the service can't read it. The receipt is still saved, but marked as invalid (see [Validation](#validation)).
 
 ### 4. Run the Application
 
@@ -139,9 +137,9 @@ The application will start on `http://localhost:8080`
 
 ### Receipt Management
 
-- **Upload Receipt**
-  - POST `/api/receipts/upload?imagePath={path}`
-  - Returns the parsed and stored receipt
+- **Upload Receipts**
+  - POST `/api/receipts/upload` (`multipart/form-data`, one or more images in the `receiptFiles` field)
+  - Returns the stored receipt, or a list of receipts when several files are uploaded
 
 - **Get All Receipts**
   - GET `/api/receipts?page=0&size=10`
@@ -149,7 +147,20 @@ The application will start on `http://localhost:8080`
 
 - **Get Receipt by ID**
   - GET `/api/receipts/{id}`
-  - Returns specific receipt with all items
+  - Returns the receipt with both parsed and raw (as returned by the parsing service) values
+
+- **Get Receipt Image**
+  - GET `/api/receipts/{id}/image`
+  - Returns the original uploaded image
+
+- **Update Receipt**
+  - PUT `/api/receipts/{id}`
+  - JSON body with any of `shopName`, `date` (`YYYY-MM-DD`), `time` (`HH:mm`), `category`, `total`; omitted fields are left unchanged
+  - Re-runs validation and returns the updated receipt
+
+- **Delete Receipt**
+  - DELETE `/api/receipts/{id}`
+  - Deletes the receipt and its stored image
 
 ### Reports
 
@@ -168,54 +179,51 @@ The application will start on `http://localhost:8080`
 - **Statistics**
   - GET `/api/reports/statistics?startDate={YYYY-MM-DD}&endDate={YYYY-MM-DD}`
 
+- **Summary**
+  - GET `/api/reports/summary?startDate={YYYY-MM-DD}&endDate={YYYY-MM-DD}`
+  - Returns all receipts in the range, sorted by date and total
+
 ## Web Pages
 
 - **Home** (`/`): Dashboard with recent receipts overview
-- **Upload Receipt** (`/upload`): Form to upload and parse new receipts
-- **My Receipts** (`/receipts`): List all uploaded receipts with expandable details
+- **Upload Receipt** (`/upload`): Upload one or more receipt images to be parsed
+- **My Receipts** (`/receipts`): List all receipts with their validation status, view details and the original image, edit or delete them
+- **Edit Receipt** (`/receipts/{id}/edit`): Edit a single receipt
 - **Reports** (`/reports`): Generate and view spending reports with charts
 
 ## Database Schema
 
-### Receipts Table
-```sql
-CREATE TABLE receipts (
-    id SERIAL PRIMARY KEY,
-    shop_name VARCHAR(255) NOT NULL,
-    date DATE NOT NULL,
-    time TIME NOT NULL,
-    total DOUBLE PRECISION NOT NULL,
-    created_at TIMESTAMP NOT NULL
-);
-```
+The `receipts` table is created and updated automatically by Hibernate (`spring.jpa.hibernate.ddl-auto=update`); there are no migration scripts.
 
-### Items Table
-```sql
-CREATE TABLE items (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    english_name VARCHAR(255) NOT NULL,
-    category VARCHAR(50) NOT NULL,
-    price DOUBLE PRECISION NOT NULL,
-    receipt_id BIGINT NOT NULL REFERENCES receipts(id)
-);
-```
+| Column | Description |
+|---|---|
+| `id` | Primary key |
+| `shop_name`, `date`, `time`, `category`, `total` | Parsed values; `null` if a value couldn't be parsed |
+| `shop_name_raw`, `date_raw`, `time_raw`, `category_raw`, `total_raw` | Values exactly as returned by the parsing service |
+| `validation_status` | `VALID` or `INVALID`, see [Validation](#validation) |
+| `filename` | Name of the stored image in `RECEIPT_STORAGE_PATH` |
 
-## Category Enum
+`category` and `validation_status` are stored as the enum's position number (JPA's default), not as text. Add new values at the end of `Category` and `ValidationStatus`; reordering or removing values changes the meaning of existing rows.
 
-The application supports the following item categories:
-- GROCERY
-- BEVERAGES
-- SNACKS
-- DAIRY
-- MEAT
-- PRODUCE
-- BAKERY
-- FROZEN
-- HOUSEHOLD
-- PERSONAL_CARE
-- HEALTH_BEAUTY
-- OTHER
+## Categories
+
+Each receipt has a single category:
+- `FOOD_GROCERIES`
+- `UTILITIES`
+- `TRANSPORTATION`
+- `ENTERTAINMENT_HOBBIES`
+- `HEALTHCARE`
+- `MISCELLANEOUS`
+
+## Validation
+
+A receipt is marked as `INVALID` unless all of the following hold:
+- the shop name is not empty;
+- the date is within the last 60 days and not later than tomorrow;
+- the time and category are set;
+- the total is not negative.
+
+Validation runs on upload and again every time a receipt is edited, so fixing the values in the UI makes an invalid receipt valid. On the receipts page, invalid receipts are marked with ❌, and receipts with a total above 5000 are marked with 💵.
 
 ## Configuration
 
@@ -245,7 +253,6 @@ Edit `src/main/resources/application.properties` to customize:
 
 ## Future Enhancements
 
-- OCR integration for direct image upload (instead of path)
 - Multi-user support with authentication
 - Receipt sharing and collaboration features
 - Budget alerts and spending goals
@@ -265,10 +272,7 @@ Edit `src/main/resources/application.properties` to customize:
 - Thymeleaf
 - Lombok
 - Jackson (JSON processing)
-
-## License
-
-This project is open source and available under the MIT License.
+- Chart.js (loaded from a CDN on the reports page)
 
 ## Support
 
