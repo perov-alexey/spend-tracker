@@ -1,12 +1,12 @@
-package org.example.service;
+package io.github.perovalexey.spendtracker.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.dto.ReceiptDataDTO;
-import org.example.entity.Category;
-import org.example.entity.Receipt;
-import org.example.entity.ValidationStatus;
-import org.example.repository.ReceiptRepository;
+import io.github.perovalexey.spendtracker.dto.ReceiptDataDTO;
+import io.github.perovalexey.spendtracker.entity.Category;
+import io.github.perovalexey.spendtracker.entity.Receipt;
+import io.github.perovalexey.spendtracker.entity.ValidationStatus;
+import io.github.perovalexey.spendtracker.repository.ReceiptRepository;
 import org.hibernate.boot.model.naming.IllegalIdentifierException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
@@ -32,7 +32,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.UUID;
 
-import org.example.dto.UpdateReceiptDTO;
+import io.github.perovalexey.spendtracker.dto.UpdateReceiptDTO;
 
 @Service
 @RequiredArgsConstructor

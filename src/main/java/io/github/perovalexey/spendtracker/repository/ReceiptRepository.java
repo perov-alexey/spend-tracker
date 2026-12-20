@@ -1,6 +1,6 @@
-package org.example.repository;
+package io.github.perovalexey.spendtracker.repository;
 
-import org.example.entity.Receipt;
+import io.github.perovalexey.spendtracker.entity.Receipt;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;

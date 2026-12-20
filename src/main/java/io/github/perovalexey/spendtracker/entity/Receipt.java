@@ -1,4 +1,4 @@
-package org.example.entity;
+package io.github.perovalexey.spendtracker.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;

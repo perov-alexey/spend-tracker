@@ -1,4 +1,4 @@
-package org.example.config;
+package io.github.perovalexey.spendtracker.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -1,4 +1,4 @@
-package org.example.dto;
+package io.github.perovalexey.spendtracker.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;

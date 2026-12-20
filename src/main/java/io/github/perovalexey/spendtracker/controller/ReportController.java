@@ -1,9 +1,9 @@
-package org.example.controller;
+package io.github.perovalexey.spendtracker.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.entity.Receipt;
-import org.example.service.ReportService;
+import io.github.perovalexey.spendtracker.entity.Receipt;
+import io.github.perovalexey.spendtracker.service.ReportService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

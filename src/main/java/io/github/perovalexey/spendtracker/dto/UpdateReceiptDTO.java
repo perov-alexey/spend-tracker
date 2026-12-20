@@ -1,7 +1,7 @@
-package org.example.dto;
+package io.github.perovalexey.spendtracker.dto;
 
 import lombok.Data;
-import org.example.entity.Category;
+import io.github.perovalexey.spendtracker.entity.Category;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

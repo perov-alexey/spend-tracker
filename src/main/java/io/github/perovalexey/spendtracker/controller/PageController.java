@@ -1,7 +1,7 @@
-package org.example.controller;
+package io.github.perovalexey.spendtracker.controller;
 
 import lombok.RequiredArgsConstructor;
-import org.example.service.ReceiptService;
+import io.github.perovalexey.spendtracker.service.ReceiptService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;

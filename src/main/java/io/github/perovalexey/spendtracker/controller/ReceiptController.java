@@ -1,9 +1,9 @@
-package org.example.controller;
+package io.github.perovalexey.spendtracker.controller;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.entity.Receipt;
-import org.example.service.ReceiptService;
+import io.github.perovalexey.spendtracker.entity.Receipt;
+import io.github.perovalexey.spendtracker.service.ReceiptService;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -14,7 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.example.dto.UpdateReceiptDTO;
+import io.github.perovalexey.spendtracker.dto.UpdateReceiptDTO;
 import java.util.ArrayList;
 import java.util.List;
 

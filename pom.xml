@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>org.example</groupId>
+    <groupId>io.github.perovalexey.spendtracker</groupId>
     <artifactId>spend-tracker</artifactId>
     <version>1.0-SNAPSHOT</version>
 

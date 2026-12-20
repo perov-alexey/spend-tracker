@@ -51,7 +51,7 @@
 </div>
 
 <!-- hidden category template for client-side rendering -->
-<select id="categoryTemplate" style="display:none" th:each="cat : ${T(org.example.entity.Category).values()}">
+<select id="categoryTemplate" style="display:none" th:each="cat : ${T(io.github.perovalexey.spendtracker.entity.Category).values()}">
     <option th:value="${cat}" th:text="${cat}"></option>
 </select>
 

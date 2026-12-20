@@ -1,10 +1,10 @@
-package org.example.service;
+package io.github.perovalexey.spendtracker.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.entity.Category;
-import org.example.entity.Receipt;
-import org.example.repository.ReceiptRepository;
+import io.github.perovalexey.spendtracker.entity.Category;
+import io.github.perovalexey.spendtracker.entity.Receipt;
+import io.github.perovalexey.spendtracker.repository.ReceiptRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 

@@ -21,7 +21,7 @@ A Spring Boot web application for parsing and analyzing shop receipts. Upload re
 spend-tracker/
 ├── src/
 │   ├── main/
-│   │   ├── java/org/example/
+│   │   ├── java/io/github/perovalexey/spendtracker
 │   │   │   ├── Main.java                 # Spring Boot Application
 │   │   │   ├── config/
 │   │   │   │   └── WebClientConfig.java  # WebClient configuration

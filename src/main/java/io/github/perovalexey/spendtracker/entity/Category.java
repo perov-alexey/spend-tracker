@@ -1,4 +1,4 @@
-package org.example.entity;
+package io.github.perovalexey.spendtracker.entity;
 
 public enum Category {
     FOOD_GROCERIES,
