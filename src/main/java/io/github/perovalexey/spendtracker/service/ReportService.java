@@ -82,6 +82,7 @@ public class ReportService {
      * Generate statistics for a given date range
      */
     public Map<String, Object> getStatistics(LocalDate startDate, LocalDate endDate) {
+        // TODO replace Object with POJO
         log.info("Generating statistics report from {} to {}", startDate, endDate);
 
         List<Receipt> receipts = receiptRepository.findByDateBetween(startDate, endDate);
