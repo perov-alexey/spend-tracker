@@ -1,15 +1,14 @@
 package io.github.perovalexey.spendtracker.service;
 
 import io.github.perovalexey.spendtracker.client.ReceiptParserClient;
+import io.github.perovalexey.spendtracker.mapper.ReceiptMapper;
 import io.github.perovalexey.spendtracker.validator.ReceiptValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import io.github.perovalexey.spendtracker.dto.ReceiptDataDTO;
-import io.github.perovalexey.spendtracker.entity.Category;
 import io.github.perovalexey.spendtracker.entity.Receipt;
 import io.github.perovalexey.spendtracker.entity.ValidationStatus;
 import io.github.perovalexey.spendtracker.repository.ReceiptRepository;
-import org.hibernate.boot.model.naming.IllegalIdentifierException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -23,11 +22,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.UUID;
 
 import io.github.perovalexey.spendtracker.dto.UpdateReceiptDTO;
@@ -40,6 +36,7 @@ public class ReceiptService {
     private final ReceiptRepository receiptRepository;
     private final ReceiptParserClient receiptParserClient;
     private final ReceiptValidator receiptValidator;
+    private final ReceiptMapper receiptMapper;
 
     @Value("${receipt.storage.path}")
     private String storagePath;
@@ -59,7 +56,7 @@ public class ReceiptService {
             file.transferTo(path);
 
             // Convert DTO to entity and save
-            Receipt receipt = convertDTOToEntity(parsedReceiptData);
+            Receipt receipt = receiptMapper.toEntity(parsedReceiptData);
             receipt.setFilename(filename);
 
             boolean isValidReceipt = receiptValidator.isValid(receipt);
@@ -78,71 +75,6 @@ public class ReceiptService {
             log.error("Error processing receipt: {}", e.getMessage(), e);
             throw new RuntimeException("Error processing receipt: " + e.getMessage(), e);
         }
-    }
-
-    // TODO Move to the separate class and test
-    private Receipt convertDTOToEntity(ReceiptDataDTO dto) {
-        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
-
-        ValidationStatus validationStatus = ValidationStatus.VALID;
-
-        // Populate the Receipt entity with raw data from parser service
-        Receipt receipt = Receipt.builder()
-                .shopNameRaw(dto.getShopName())
-                .dateRaw(dto.getDate())
-                .timeRaw(dto.getTime())
-                .totalRaw(dto.getTotal())
-                .categoryRaw(dto.getCategory())
-                .build();
-
-        // Populate the Receipt entity with parsed values. If all values are good, set validation status to VALID,
-        // else skip failed field and set status to INVALID
-        receipt.setShopName(dto.getShopName());
-
-        try {
-            if (dto.getDate() != null) {
-                receipt.setDate(LocalDate.parse(dto.getDate(), dateFormatter));
-            } else {
-                throw new IllegalArgumentException("Receipt date is set to null");
-            }
-        } catch (IllegalArgumentException | DateTimeParseException e) {
-            log.warn("Can't parse \"date\" field: \"{}\", setting validation status to INVALID", dto.getDate());
-            validationStatus = ValidationStatus.INVALID;
-        }
-
-        try {
-            if (dto.getTime() != null) {
-                receipt.setTime(LocalTime.parse(dto.getTime(), timeFormatter));
-            } else {
-                throw new IllegalArgumentException("Receipt time is set to null");
-            }
-        } catch (IllegalArgumentException | DateTimeParseException e) {
-            log.warn("Can't parse \"time\" field: \"{}\", setting validation status to INVALID", dto.getTime());
-            validationStatus = ValidationStatus.INVALID;
-        }
-
-        try {
-            if (dto.getTotal() != null) {
-                receipt.setTotal(Double.valueOf(dto.getTotal()));
-            } else {
-                throw new NumberFormatException("Receipt total is set to null");
-            }
-        } catch (NumberFormatException e) {
-            log.warn("Can't parse \"total\" field: \"{}\", setting validation status to INVALID", dto.getTotal());
-            validationStatus = ValidationStatus.INVALID;
-        }
-
-        try {
-            receipt.setCategory(Category.valueOf(dto.getCategory()));
-        } catch (IllegalIdentifierException e) {
-            log.warn("Can't parse \"category\" field: \"{}\", setting validation status to INVALID", dto.getCategory());
-            validationStatus = ValidationStatus.INVALID;
-        }
-
-        receipt.setValidationStatus(validationStatus);
-
-        return receipt;
     }
 
     public Page<Receipt> getAllReceipts(Pageable pageable) {

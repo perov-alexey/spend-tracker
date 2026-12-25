@@ -6,6 +6,7 @@ import io.github.perovalexey.spendtracker.dto.UpdateReceiptDTO;
 import io.github.perovalexey.spendtracker.entity.Category;
 import io.github.perovalexey.spendtracker.entity.Receipt;
 import io.github.perovalexey.spendtracker.entity.ValidationStatus;
+import io.github.perovalexey.spendtracker.mapper.ReceiptMapper;
 import io.github.perovalexey.spendtracker.repository.ReceiptRepository;
 import io.github.perovalexey.spendtracker.validator.ReceiptValidator;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +45,8 @@ class ReceiptServiceTest {
     ReceiptParserClient receiptParserClient;
     @Spy
     ReceiptValidator receiptValidator;
+    @Spy
+    ReceiptMapper receiptMapper;
 
     @InjectMocks
     ReceiptService receiptService;
