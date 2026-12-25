@@ -1,6 +1,7 @@
 package io.github.perovalexey.spendtracker.service;
 
 import io.github.perovalexey.spendtracker.client.ReceiptParserClient;
+import io.github.perovalexey.spendtracker.validator.ReceiptValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import io.github.perovalexey.spendtracker.dto.ReceiptDataDTO;
@@ -38,6 +39,7 @@ public class ReceiptService {
 
     private final ReceiptRepository receiptRepository;
     private final ReceiptParserClient receiptParserClient;
+    private final ReceiptValidator receiptValidator;
 
     @Value("${receipt.storage.path}")
     private String storagePath;
@@ -60,7 +62,7 @@ public class ReceiptService {
             Receipt receipt = convertDTOToEntity(parsedReceiptData);
             receipt.setFilename(filename);
 
-            boolean isValidReceipt = validateReceipt(receipt);
+            boolean isValidReceipt = receiptValidator.isValid(receipt);
             if (isValidReceipt) {
                 receipt.setValidationStatus(ValidationStatus.VALID);
             } else {
@@ -143,27 +145,6 @@ public class ReceiptService {
         return receipt;
     }
 
-    // TODO Move to the separate class and test
-    private boolean validateReceipt(Receipt receipt) {
-        if (receipt.getShopName() == null || receipt.getShopName().isEmpty()) {
-            return false;
-        }
-        if (receipt.getDate() == null || receipt.getDate().isBefore(LocalDate.now().minusDays(60)) || receipt.getDate().isAfter(LocalDate.now().plusDays(1))) {
-            return false;
-        }
-        if (receipt.getTime() == null) {
-            return false;
-        }
-        if (receipt.getCategory() == null) {
-            return false;
-        }
-        if (receipt.getTotal() < 0) {
-            return false;
-        }
-
-        return true;
-    }
-
     public Page<Receipt> getAllReceipts(Pageable pageable) {
         return receiptRepository.findAll(pageable);
     }
@@ -192,7 +173,7 @@ public class ReceiptService {
         if (dto.getTotal() != null) receipt.setTotal(dto.getTotal());
         if (dto.getCategory() != null) receipt.setCategory(dto.getCategory());
 
-        boolean isValidReceipt = validateReceipt(receipt);
+        boolean isValidReceipt = receiptValidator.isValid(receipt);
         if (isValidReceipt) {
             receipt.setValidationStatus(ValidationStatus.VALID);
         } else {

@@ -7,14 +7,12 @@ import io.github.perovalexey.spendtracker.entity.Category;
 import io.github.perovalexey.spendtracker.entity.Receipt;
 import io.github.perovalexey.spendtracker.entity.ValidationStatus;
 import io.github.perovalexey.spendtracker.repository.ReceiptRepository;
+import io.github.perovalexey.spendtracker.validator.ReceiptValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
+import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.*;
@@ -42,9 +40,10 @@ class ReceiptServiceTest {
 
     @Mock
     ReceiptRepository receiptRepository;
-
     @Mock
     ReceiptParserClient receiptParserClient;
+    @Spy
+    ReceiptValidator receiptValidator;
 
     @InjectMocks
     ReceiptService receiptService;
