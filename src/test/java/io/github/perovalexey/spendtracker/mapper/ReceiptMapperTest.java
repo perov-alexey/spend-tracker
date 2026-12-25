@@ -3,7 +3,6 @@ package io.github.perovalexey.spendtracker.mapper;
 import io.github.perovalexey.spendtracker.dto.ReceiptDataDTO;
 import io.github.perovalexey.spendtracker.entity.Category;
 import io.github.perovalexey.spendtracker.entity.Receipt;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -100,7 +99,6 @@ class ReceiptMapperTest {
         assertNull(receipt.getTotal());
     }
 
-    @Disabled("Bug fix in ReceiptMapper required")
     @Test
     void toEntity_missingCategory_entityWithNullCategoryReturned() {
         ReceiptDataDTO parsedReceipt = createValidParsedDTO();
@@ -112,7 +110,6 @@ class ReceiptMapperTest {
         assertNull(receipt.getCategory());
     }
 
-    @Disabled("Bug fix in ReceiptMapper required")
     @Test
     void toEntity_badCategoryFormat_entityWithNullCategoryReturned() {
         ReceiptDataDTO parsedReceipt = createValidParsedDTO();

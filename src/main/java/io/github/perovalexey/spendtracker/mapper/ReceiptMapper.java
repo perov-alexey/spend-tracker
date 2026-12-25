@@ -4,7 +4,6 @@ import io.github.perovalexey.spendtracker.dto.ReceiptDataDTO;
 import io.github.perovalexey.spendtracker.entity.Category;
 import io.github.perovalexey.spendtracker.entity.Receipt;
 import lombok.extern.slf4j.Slf4j;
-import org.hibernate.boot.model.naming.IllegalIdentifierException;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -63,10 +62,14 @@ public class ReceiptMapper {
             log.warn("\"total\" field set to null in DTO, skipping it");
         }
 
-        try {
-            receipt.setCategory(Category.valueOf(dto.getCategory()));
-        } catch (IllegalIdentifierException e) {
-            log.warn("Can't parse \"category\" field: \"{}\"", dto.getCategory());
+        if (dto.getCategory() != null) {
+            try {
+                receipt.setCategory(Category.valueOf(dto.getCategory()));
+            } catch (IllegalArgumentException e) {
+                log.warn("Can't parse \"category\" field: \"{}\"", dto.getCategory());
+            }
+        } else {
+            log.warn("\"category\" field set to null in DTO, skipping it");
         }
 
         return receipt;
