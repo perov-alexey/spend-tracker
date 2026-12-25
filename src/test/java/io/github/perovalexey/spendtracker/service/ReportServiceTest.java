@@ -1,5 +1,6 @@
 package io.github.perovalexey.spendtracker.service;
 
+import io.github.perovalexey.spendtracker.dto.StatisticsReportDTO;
 import io.github.perovalexey.spendtracker.entity.Category;
 import io.github.perovalexey.spendtracker.entity.Receipt;
 import io.github.perovalexey.spendtracker.repository.ReceiptRepository;
@@ -171,12 +172,12 @@ class ReportServiceTest {
 
         when(receiptRepository.findByDateBetween(REPORT_FROM, REPORT_TO)).thenReturn(receipts);
 
-        Map<String, Object> report = reportService.getStatistics(REPORT_FROM, REPORT_TO);
+        StatisticsReportDTO report = reportService.getStatistics(REPORT_FROM, REPORT_TO);
 
-        assertEquals(3, report.get("totalReceipts"), "Unexpected receipt number");
-        assertEquals(650.0, report.get("totalSpending"), "Unexpected total spending");
-        assertEquals(216.67, report.get("averageSpendingPerReceipt"), "Unexpected average spending per receipt");
-        assertEquals(2L, report.get("numberOfShops"), "Unexpected number of shops");
+        assertEquals(3, report.totalReceipts(), "Unexpected receipt number");
+        assertEquals(650.0, report.totalSpending(), "Unexpected total spending");
+        assertEquals(216.67, report.averageSpendingPerReceipt(), "Unexpected average spending per receipt");
+        assertEquals(2L, report.numberOfShops(), "Unexpected number of shops");
     }
 
     @Test
@@ -185,13 +186,13 @@ class ReportServiceTest {
 
         when(receiptRepository.findByDateBetween(REPORT_FROM, REPORT_TO)).thenReturn(receipts);
 
-        Map<String, Object> report = assertDoesNotThrow(() -> reportService.getStatistics(REPORT_FROM, REPORT_TO),
+        StatisticsReportDTO report = assertDoesNotThrow(() -> reportService.getStatistics(REPORT_FROM, REPORT_TO),
                 "No errors should be thrown if no receipts found");
 
-        assertEquals(0, report.get("totalReceipts"), "Unexpected receipt number");
-        assertEquals(0.0, report.get("totalSpending"), "Unexpected total spending");
-        assertEquals(0.0, report.get("averageSpendingPerReceipt"), "Unexpected average spending per receipt");
-        assertEquals(0L, report.get("numberOfShops"), "Unexpected number of shops");
+        assertEquals(0, report.totalReceipts(), "Unexpected receipt number");
+        assertEquals(0.0, report.totalSpending(), "Unexpected total spending");
+        assertEquals(0.0, report.averageSpendingPerReceipt(), "Unexpected average spending per receipt");
+        assertEquals(0L, report.numberOfShops(), "Unexpected number of shops");
     }
 
     @Disabled("TODO, ReportService refactoring required")

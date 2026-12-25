@@ -1,5 +1,6 @@
 package io.github.perovalexey.spendtracker.service;
 
+import io.github.perovalexey.spendtracker.dto.StatisticsReportDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import io.github.perovalexey.spendtracker.entity.Category;
@@ -81,13 +82,10 @@ public class ReportService {
     /**
      * Generate statistics for a given date range
      */
-    public Map<String, Object> getStatistics(LocalDate startDate, LocalDate endDate) {
-        // TODO replace Object with POJO
+    public StatisticsReportDTO getStatistics(LocalDate startDate, LocalDate endDate) {
         log.info("Generating statistics report from {} to {}", startDate, endDate);
 
         List<Receipt> receipts = receiptRepository.findByDateBetween(startDate, endDate);
-
-        Map<String, Object> stats = new LinkedHashMap<>();
 
         double totalSpending = receipts.stream()
                 .mapToDouble(Receipt::getTotal)
@@ -96,15 +94,15 @@ public class ReportService {
         double averageSpending = receipts.isEmpty() ? 0 :
                 totalSpending / receipts.size();
 
-        stats.put("totalReceipts", receipts.size());
-        stats.put("totalSpending", Math.round(totalSpending * 100.0) / 100.0);
-        stats.put("averageSpendingPerReceipt", Math.round(averageSpending * 100.0) / 100.0);
-        stats.put("numberOfShops", receipts.stream()
+        int totalReceipts = receipts.size();
+        double totalSpendingRounded = Math.round(totalSpending * 100.0) / 100.0;
+        double averageSpendingPerReceipt = Math.round(averageSpending * 100.0) / 100.0;
+        long numberOfShops = receipts.stream()
                 .map(Receipt::getShopName)
                 .distinct()
-                .count());
+                .count();
 
-        return stats;
+        return new StatisticsReportDTO(totalReceipts, totalSpendingRounded, averageSpendingPerReceipt, numberOfShops);
     }
 
     public List<Receipt> getSummary(LocalDate startDate, LocalDate endDate) {

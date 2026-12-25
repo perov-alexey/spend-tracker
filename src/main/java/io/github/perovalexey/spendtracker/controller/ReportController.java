@@ -1,5 +1,6 @@
 package io.github.perovalexey.spendtracker.controller;
 
+import io.github.perovalexey.spendtracker.dto.StatisticsReportDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import io.github.perovalexey.spendtracker.entity.Receipt;
@@ -57,11 +58,11 @@ public class ReportController {
     }
 
     @GetMapping("/statistics")
-    public ResponseEntity<Map<String, Object>> getStatistics(
+    public ResponseEntity<StatisticsReportDTO> getStatistics(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
         log.info("Generating statistics report from {} to {}", startDate, endDate);
-        Map<String, Object> statistics = reportService.getStatistics(startDate, endDate);
+        StatisticsReportDTO statistics = reportService.getStatistics(startDate, endDate);
         return ResponseEntity.ok(statistics);
     }
 
