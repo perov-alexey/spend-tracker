@@ -2,7 +2,6 @@ package io.github.perovalexey.spendtracker.validator;
 
 import io.github.perovalexey.spendtracker.entity.Category;
 import io.github.perovalexey.spendtracker.entity.Receipt;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -86,7 +85,6 @@ class ReceiptValidatorTest {
         assertFalse(receiptValidator.isValid(receipt));
     }
 
-    @Disabled("Bug fix needed")
     @Test
     void isValid_missingTotal_returnFalse() {
         Receipt receipt = createValidReceipt();

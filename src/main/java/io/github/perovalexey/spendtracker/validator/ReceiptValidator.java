@@ -21,7 +21,7 @@ public class ReceiptValidator {
         if (receipt.getCategory() == null) {
             return false;
         }
-        if (receipt.getTotal() < 0) {
+        if (receipt.getTotal() == null || receipt.getTotal() < 0) {
             return false;
         }
 
