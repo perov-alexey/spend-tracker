@@ -21,8 +21,10 @@ A Spring Boot web application for parsing and analyzing shop receipts. Upload re
 spend-tracker/
 ├── src/
 │   ├── main/
-│   │   ├── java/io/github/perovalexey/spendtracker
+│   │   ├── java/io/github/perovalexey/spendtracker/
 │   │   │   ├── Main.java                 # Spring Boot Application
+│   │   │   ├── client/
+│   │   │   │   └── ReceiptParserClient.java # Calls the external parsing service
 │   │   │   ├── config/
 │   │   │   │   └── WebClientConfig.java  # WebClient configuration
 │   │   │   ├── controller/
@@ -39,7 +41,7 @@ spend-tracker/
 │   │   │   ├── repository/
 │   │   │   │   └── ReceiptRepository.java # Receipt data access
 │   │   │   └── service/
-│   │   │       ├── ReceiptService.java   # Upload, parsing, validation, editing
+│   │   │       ├── ReceiptService.java   # Upload, storage, validation, editing
 │   │   │       └── ReportService.java    # Report generation logic
 │   │   └── resources/
 │   │       ├── application.properties    # Application configuration
@@ -50,6 +52,10 @@ spend-tracker/
 │   │           ├── receipts.html         # View receipts page
 │   │           ├── edit_receipt.html     # Edit receipt page
 │   │           └── reports.html          # Reports page
+│   └── test/
+│       └── java/io/github/perovalexey/spendtracker/
+│           └── service/
+│               └── ReceiptServiceTest.java # ReceiptService unit tests
 ├── .env.example                          # Template for local configuration
 ├── pom.xml                               # Maven dependencies
 ├── docker-compose.yml                    # PostgreSQL Docker setup
@@ -132,6 +138,14 @@ java -jar target/spend-tracker-1.0-SNAPSHOT.jar
 ```
 
 The application will start on `http://localhost:8080`
+
+## Running Tests
+
+```bash
+mvn test
+```
+
+The unit tests use JUnit 5 and Mockito. They don't need the database, the parsing service or a `.env` file.
 
 ## API Endpoints
 

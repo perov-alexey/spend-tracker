@@ -1,5 +1,6 @@
 package io.github.perovalexey.spendtracker.service;
 
+import io.github.perovalexey.spendtracker.client.ReceiptParserClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import io.github.perovalexey.spendtracker.dto.ReceiptDataDTO;
@@ -15,11 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.reactive.function.BodyInserters;
-import org.springframework.web.reactive.function.client.WebClient;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -40,10 +37,8 @@ import io.github.perovalexey.spendtracker.dto.UpdateReceiptDTO;
 public class ReceiptService {
 
     private final ReceiptRepository receiptRepository;
-    private final WebClient webClient;
+    private final ReceiptParserClient receiptParserClient;
 
-    @Value("${receipt.parser.url}")
-    private String parserServiceUrl;
     @Value("${receipt.storage.path}")
     private String storagePath;
 
@@ -52,23 +47,7 @@ public class ReceiptService {
         try {
             log.info("Processing receipt from uploaded file: {}", file.getOriginalFilename());
 
-            // Build multipart form data
-            MultipartBodyBuilder builder = new MultipartBodyBuilder();
-            builder.part("file", file.getResource());
-
-            // Call the external receipt parsing service with the file
-            ReceiptDataDTO receiptData = webClient
-                    .post()
-                    .uri(parserServiceUrl)
-                    .contentType(MediaType.MULTIPART_FORM_DATA)
-                    .body(BodyInserters.fromMultipartData(builder.build()))
-                    .retrieve()
-                    .bodyToMono(ReceiptDataDTO.class)
-                    .block();
-
-            if (receiptData == null) {
-                throw new RuntimeException("Failed to parse receipt: Service returned null");
-            }
+            ReceiptDataDTO parsedReceiptData = receiptParserClient.parse(file);
 
             String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
             String filename = timestamp + "_" + UUID.randomUUID() + ".jpg";
@@ -78,7 +57,7 @@ public class ReceiptService {
             file.transferTo(path);
 
             // Convert DTO to entity and save
-            Receipt receipt = convertDTOToEntity(receiptData);
+            Receipt receipt = convertDTOToEntity(parsedReceiptData);
             receipt.setFilename(filename);
 
             boolean isValidReceipt = validateReceipt(receipt);
@@ -99,6 +78,7 @@ public class ReceiptService {
         }
     }
 
+    // TODO Move to the separate class and test
     private Receipt convertDTOToEntity(ReceiptDataDTO dto) {
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
@@ -163,6 +143,7 @@ public class ReceiptService {
         return receipt;
     }
 
+    // TODO Move to the separate class and test
     private boolean validateReceipt(Receipt receipt) {
         if (receipt.getShopName() == null || receipt.getShopName().isEmpty()) {
             return false;
